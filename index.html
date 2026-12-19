@@ -208,11 +208,11 @@ textarea{resize:vertical;min-height:96px}
     <button type="button" role="tab" id="tab-many" aria-selected="false">Many links at once</button>
   </div>
   <div class="pane" id="pane-one">
-    <p class="hint">Paste the link to an Instagram, TikTok, Pinterest, YouTube or Facebook post, a Food Network page or any recipe site. Then paste the recipe text (the caption or the page's ingredients and steps), or add screenshots, and the recipe is filled in for you to check.</p>
+    <p class="hint">Paste the link to an Instagram, TikTok, Pinterest, YouTube or Facebook post, a Food Network page or any recipe site. For most websites and TikTok posts, the link alone is enough. Otherwise paste the caption or add screenshots of it, and the recipe is filled in for you to check.</p>
     <label for="i-url">Link<input id="i-url" type="url" placeholder="https://www.foodnetwork.com/recipes/…"></label>
     <label for="i-text">Recipe text <span>caption, description or copied page text</span><textarea id="i-text" rows="6" placeholder="Paste the caption or the ingredients and steps here"></textarea></label>
     <button type="button" id="i-paste" class="pastebtn">Paste copied caption</button>
-    <label for="i-img">Screenshots <span>optional, handy for video posts</span><input id="i-img" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
+    <label for="i-img">Screenshots <span>caption can't be copied? Add screenshots of it and the app reads the text</span><input id="i-img" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
     <div class="thumbs" id="i-thumbs"></div>
     <p class="hint" id="i-msg" role="status"></p>
     <div class="acts"><button class="primary" type="button" id="i-go">Read recipe</button><button type="button" data-close>Cancel</button></div>
@@ -484,10 +484,10 @@ const titleFrom=x=>{let t=String(x).split(/(?<=[.!?])\s/)[0].replace(/\s+(?:are|
 function parseCaption(text,url){
   const out={source:url||'',title:'',ingredients:[],steps:[],notes:'',tags:[],minutes:0,serves:''};
   const tidy=l=>l.replace(/^[\s\-–—•·*▪◦●○►▶➤✔✓✅☑️🔸🔹🔺🔻⭐️⭐✨👉👇➡️\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]+/u,'').replace(/\s+/g,' ').trim();
-  const raw=String(text||'').replace(/\r/g,'');
+  const raw=String(text||'').replace(/\r/g,'').replace(/\b(\d+(?:\.\d+)?\s*)Ib(s?)\b/g,'$1lb$2').replace(/(\d)\s*Ibs?\b/g,'$1 lb');
   const tags=new Set();
   for(const h of raw.matchAll(/#([\p{L}\p{N}_]+)/gu))tags.add(h[1].toLowerCase());
-  let lines=raw.split('\n').map(l=>l.replace(/#[\p{L}\p{N}_]+/gu,'').trim()).map(tidy).filter(l=>l&&!/^https?:\/\/\S+$/.test(l)&&!/^(?:link in bio|follow|save this|recipe below|full recipe|comment|tag a friend|like and)/i.test(l));
+  let lines=raw.split('\n').map(l=>l.replace(/#[\p{L}\p{N}_]+/gu,'').trim()).map(tidy).filter(l=>l&&!/^https?:\/\/\S+$/.test(l)&&!/^@?[\w.]{2,30}\s*[•·]?\s*(?:follow(?:ing)?|verified|· \d+[smhdw])$/i.test(l)&&!/^(?:[\d.,]+[km]?\s+(?:likes?|comments?|views?|shares?)|view all \d+ comments|reply|see translation|liked by|add a comment|\d+[smhdw]\b|\d+ (?:minutes?|hours?|days?|weeks?) ago|more|less|original audio|follow(?:ing)?|send message|sponsored)\b/i.test(l)&&!/^(?:link in bio|follow|save this|recipe below|full recipe|comment|tag a friend|like and)/i.test(l));
   // A caption written on one line: split "Ingredients: a, b Instructions: ..." into lines.
   if(lines.length<=2&&raw.length>200)lines=raw.replace(/#[\p{L}\p{N}_]+/gu,'').split(/(?<=[.!?])\s+(?=[A-Z0-9])|\s(?=(?:ingredients|instructions|directions|method)\s*:)/i).map(tidy).filter(Boolean);
   let mode='',notes=[],ingHead=false;
@@ -528,24 +528,50 @@ function parseCaption(text,url){
   if(/\bfried\b|deep[- ]fr/i.test(out.title))out.fried=true;
   return out;
 }
+// Reads text from screenshots on the phone itself (free, no AI service).
+const OCR={lib:'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js',workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@7.0.0',langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int'};
+let ocrLib=null;
+async function readScreens(files,onProgress){
+  ocrLib=ocrLib||new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=OCR.lib;sc.onload=()=>res(window.Tesseract);sc.onerror=()=>{ocrLib=null;rej(new Error('load'))};document.head.appendChild(sc)});
+  const T=await ocrLib;
+  let done=0;const n=files.length;
+  const w=await T.createWorker('eng',1,{workerPath:OCR.workerPath,corePath:OCR.corePath,langPath:OCR.langPath,logger:m=>{if(m.status==='recognizing text')onProgress((done+m.progress)/n)}});
+  const out=[];
+  try{for(const f of files){const {data}=await w.recognize(f);out.push(data.text||'');done++}}finally{await w.terminate()}
+  return out.join('\n');
+}
 const linesOf=s=>Array.isArray(s)?s.map(x=>String(x).trim()).filter(Boolean):list(s);
 $('i-go').addEventListener('click',async()=>{
-  const url=$('i-url').value.trim(),text=$('i-text').value.trim();
+  const url=$('i-url').value.trim();let text=$('i-text').value.trim();
   if(url&&!importFor&&dupOf(url)){$('i-msg').textContent='You already saved this link as “'+dupOf(url).title+'”.';return}
-  if(!ai&&url&&window.recipeBoxCloud&&!shots.length&&!/instagram\.com|tiktok\.com|facebook\.com|fb\.watch|pinterest\.|pin\.it|youtube\.com|youtu\.be|threads\.net|x\.com|twitter\.com/i.test(url)){
-    const b=$('i-go');b.disabled=true;$('i-msg').textContent='Getting the recipe from that website…';
-    let web=null;try{web=await window.recipeBoxCloud.fetchRecipe(url)}catch{}
-    b.disabled=false;
+  const social=/instagram\.com|tiktok\.com|facebook\.com|fb\.watch|pinterest\.|pin\.it|youtube\.com|youtu\.be|threads\.net|x\.com|twitter\.com/i.test(url);
+  const goBtn=$('i-go');
+  // 1. Screenshots: read their text right here on the phone.
+  if(!ai&&shots.length){
+    goBtn.disabled=true;$('i-msg').textContent='Reading your screenshots… (the first time takes a little longer)';
+    try{const read=await readScreens(shots,pct=>{$('i-msg').textContent='Reading your screenshots… '+Math.round(pct*100)+'%'});text=[read,text].filter(Boolean).join('\n');shots=[]}
+    catch{$('i-msg').textContent='Couldn\'t read those screenshots. Check your connection and try again, or paste the text instead.';goBtn.disabled=false;return}
+    goBtn.disabled=false;
+  }
+  // 2. A link with nothing pasted: get the recipe from the website, or the caption from the post.
+  if(!ai&&url&&window.recipeBoxCloud&&!shots.length&&!(social&&text)){
+    goBtn.disabled=true;$('i-msg').textContent=social?'Getting the caption from that post…':'Getting the recipe from that website…';
+    let got=null;try{got=await window.recipeBoxCloud.fetchRecipe(url)}catch{}
+    goBtn.disabled=false;
+    const web=got&&got.recipe;
     if(web){
       const g=parseCaption([web.title,...web.ingredients,...web.steps,(web.keywords||[]).map(k=>'#'+k.replace(/\s+/g,'')).join(' ')].join('\n'),url);
       const o=importFor?recipes.get(importFor)||{}:{};
       openEdit(importFor,{source:url,title:web.title||o.title||g.title,ingredients:web.ingredients,steps:web.steps,minutes:web.minutes||0,serves:web.serves||'',tags:[...new Set([...(o.tags||[]),...g.tags])],notes:[web.description,text].filter(Boolean).join('\n\n'),photo:web.image||'',stub:false,fried:g.fried});
       $('i-msg').textContent='';return}
-    $('i-msg').textContent=text?'That website didn\'t share its recipe, so the pasted text was used instead.':'That website didn\'t share its recipe. Paste the ingredients and steps from the page instead.';
-    if(!text)return}
+    if(got&&got.caption){text=[got.caption,text].filter(Boolean).join('\n')}
+    else{
+      $('i-msg').textContent=social?(text?'Couldn\'t get the caption from that post, so your pasted text was used.':'Couldn\'t get the caption from that post. Add screenshots of the caption above and tap Read recipe again.'):(text?'That website didn\'t share its recipe, so the pasted text was used instead.':'That website didn\'t share its recipe. Paste the ingredients and steps from the page instead.');
+      if(!text)return}
+  }
   if(!text&&!shots.length){if(!url){$('i-msg').textContent='Paste a link, some recipe text or a screenshot first.';return}
     $('i-msg').textContent='';openEdit(importFor,{title:recipes.get(importFor)?.title||slugTitle(url),source:url});return}
-  if(!ai){const g=parseCaption(text,url);if(importFor){const o=recipes.get(importFor)||{};g.title=g.title||o.title;g.tags=[...new Set([...(o.tags||[]),...g.tags])];g.stub=false}openEdit(importFor,{photoFile:shots[0],...g});return}
+  if(!ai){const g=parseCaption(text,url);if(importFor){const o=recipes.get(importFor)||{};g.title=g.title||o.title;g.tags=[...new Set([...(o.tags||[]),...g.tags])];g.stub=false}openEdit(importFor,{photoFile:assets?shots[0]:null,...g});return}
   const b=$('i-go');b.disabled=true;$('i-msg').textContent='Reading the recipe…';
   try{
     const prompt=`You turn a saved recipe into structured data. The source link is: ${url||'none'}. Known tags in this collection: ${allTags().map(t=>t[0]).join(', ')||'none'}.

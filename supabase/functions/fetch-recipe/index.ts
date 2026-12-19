@@ -1,6 +1,8 @@
 // Supabase Edge Function: fetch-recipe
 // Reads the recipe from a website link (Food Network, Allrecipes, most blogs)
-// using the structured recipe data those sites publish for search engines.
+// using the structured recipe data those sites publish for search engines,
+// and the caption from social posts (TikTok reliably; Instagram, YouTube,
+// Facebook and Pinterest when they allow it).
 // Only signed-in members of the recipe box can use it.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -82,6 +84,55 @@ export function extractRecipe(html, pageUrl) {
   return null;
 }
 
+// ---- Social posts: get the caption (TikTok reliably; others best effort) ----
+const SOCIAL = /(^|\.)(tiktok\.com|instagram\.com|facebook\.com|fb\.watch|youtube\.com|youtu\.be|pinterest\.[a-z.]+|pin\.it|threads\.net)$/i;
+function metaOf(html, name) {
+  for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
+    const attrs = {};
+    for (const m of tag.matchAll(/([a-z:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) attrs[m[1].toLowerCase()] = m[2] ?? m[3];
+    if ((attrs.property || attrs.name || "").toLowerCase() === name.toLowerCase() && attrs.content) return textOf(attrs.content);
+  }
+  return "";
+}
+function cleanCaption(c) {
+  // Instagram style: "123 likes, 4 comments - user on May 1, 2025: "the caption""
+  const m = c.match(/^[\d.,KkMm]+\s+likes?,.*?:\s*["“](.*)["”]\.?$/s);
+  return (m ? m[1] : c).trim();
+}
+async function socialCaption(u) {
+  const host = u.hostname.replace(/^www\./, "");
+  const get = (url, ua) => fetch(url, { headers: { "User-Agent": ua, "Accept-Language": "en-US,en;q=0.9" }, redirect: "follow", signal: AbortSignal.timeout(10000) });
+  if (/tiktok\.com$/.test(host)) {
+    const r = await get("https://www.tiktok.com/oembed?url=" + encodeURIComponent(u.href), "Mozilla/5.0");
+    if (r.ok) { const d = await r.json(); if (d.title) return { caption: d.title, author: d.author_name || "" }; }
+  }
+  if (/youtube\.com$|youtu\.be$/.test(host)) {
+    const r = await get(u.href, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36");
+    if (r.ok) {
+      const html = await r.text();
+      const d = html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
+      const title = metaOf(html, "og:title");
+      let desc = "";
+      try { desc = d ? JSON.parse('"' + d[1] + '"') : ""; } catch { desc = ""; }
+      if (desc || title) return { caption: [title, desc || metaOf(html, "og:description")].filter(Boolean).join("\n"), author: "" };
+    }
+  }
+  // Instagram, Facebook, Pinterest, Threads: read the preview text these sites give link previews.
+  for (const ua of ["facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"]) {
+    try {
+      const r = await get(u.href, ua);
+      if (!r.ok) continue;
+      const html = (await r.text()).slice(0, 3_000_000);
+      const recipe = extractRecipe(html, r.url || u.href);
+      if (recipe && (recipe.ingredients.length || recipe.steps.length)) return { recipe };
+      const cap = cleanCaption(metaOf(html, "og:description") || metaOf(html, "description"));
+      const title = metaOf(html, "og:title");
+      if (cap && cap.length > 40) return { caption: cap, title, author: "" };
+    } catch { /* try the next way */ }
+  }
+  return null;
+}
+
 // ---- Safety: only public web pages ----
 function allowed(u) {
   if (!/^https?:$/.test(u.protocol)) return false;
@@ -104,6 +155,13 @@ Deno.serve(async (req) => {
     let u;
     try { u = new URL(url); } catch { return json({ error: "bad_url" }, 400); }
     if (!allowed(u)) return json({ error: "bad_url" }, 400);
+
+    if (SOCIAL.test(u.hostname)) {
+      const got = await socialCaption(u);
+      if (got?.recipe) return json({ recipe: got.recipe });
+      if (got?.caption) return json({ caption: got.caption, title: got.title || "", author: got.author || "" });
+      return json({ error: "no_caption" }, 404);
+    }
 
     const res = await fetch(u.href, {
       headers: {

@@ -287,8 +287,8 @@
     window.recipeBoxCloud = {
       async fetchRecipe(url) {
         const { data, error } = await cloud.functions.invoke('fetch-recipe', { body: { url } });
-        if (error || !data || !data.recipe) return null;
-        return data.recipe;
+        if (error || !data || (!data.recipe && !data.caption)) return null;
+        return data; // { recipe } from a website, or { caption } from a social post
       },
     };
   }
