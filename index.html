@@ -59,8 +59,20 @@ fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 12px;displ
 .why{margin:0;font-size:14px;color:var(--mute)}
 .tacts{display:flex;gap:8px;padding:8px 12px 12px;margin-top:auto}.tacts button{flex:1;min-height:40px;height:auto;padding:0 10px}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs img{height:64px;border-radius:8px}
-#sort,#from{height:48px;border-radius:12px;border:0;padding:0 12px;background:#fff8f2;color:#22160f}
-.chips{display:flex;gap:8px;flex-wrap:wrap;padding-block:16px 6px}
+#sort,#from{height:48px;border-radius:12px;border:1px solid var(--line);padding:0 12px;background:var(--card);color:var(--ink)}
+.chips{display:grid;gap:14px;padding-block:14px 4px}
+.fgroup{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fh{width:100%;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.frow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:16px}
+.ftog{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:var(--chip);border:1px solid var(--line)}
+.ftog .caret{transition:rotate .15s}.ftog[aria-expanded=true] .caret{rotate:180deg}
+.fcount{background:var(--top);color:#fff;border-radius:999px;font-size:13px;min-width:22px;height:22px;line-height:22px;padding:0 7px;text-align:center}
+.fcount[hidden]{display:none}
+.fclear{background:none;border:0;min-height:38px;padding:0 6px;color:var(--mute);text-decoration:underline;font-weight:500}
+.fpanel{padding:12px 0 4px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.fpanel[hidden]{display:none}
+.fsel{display:flex;gap:10px;flex-wrap:wrap}.fsel select{flex:1 1 200px}
+.more{min-height:38px;padding:0 12px;border-radius:999px;background:none;border:1px dashed var(--line);font-weight:500;color:var(--mute)}
 .chip{min-height:38px;padding:0 14px;border-radius:999px;background:var(--chip);border:1px solid transparent;font-weight:500}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .chip small{opacity:.65;margin-left:4px;font-size:13px}
@@ -117,14 +129,6 @@ textarea{resize:vertical;min-height:96px}
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       <input id="q" type="search" placeholder="Search by name, ingredient or tag" aria-label="Search recipes" autocomplete="off">
     </div>
-    <select id="from" aria-label="Where it came from"><option value="">From anywhere</option></select>
-    <select id="sort" aria-label="Sort recipes">
-      <option value="new">Newest first</option>
-      <option value="az">A to Z</option>
-      <option value="quick">Quickest first</option>
-      <option value="few">Fewest ingredients</option>
-      <option value="fav">Favorites first</option>
-    </select>
     <button id="imp" class="primary" type="button">Import</button>
     <button id="add" class="ghost" type="button">+ Add by hand</button>
   </div>
@@ -138,7 +142,23 @@ textarea{resize:vertical;min-height:96px}
 </div></section>
 
 <main class="band"><div class="wrap">
-  <div class="chips" id="chips" role="group" aria-label="Filter by tag"></div>
+  <div class="frow">
+    <button id="ftog" class="ftog" type="button" aria-expanded="false" aria-controls="fpanel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter &amp; sort <span id="fcount" class="fcount" hidden></span><svg class="caret" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button id="fclear" class="fclear" type="button" hidden>Clear filters</button>
+  </div>
+  <div id="fpanel" class="fpanel" hidden>
+    <div class="fsel">
+      <select id="from" aria-label="Where it came from"><option value="">From anywhere</option></select>
+      <select id="sort" aria-label="Sort recipes">
+      <option value="new">Newest first</option>
+      <option value="az">A to Z</option>
+      <option value="quick">Quickest first</option>
+      <option value="few">Fewest ingredients</option>
+      <option value="fav">Favorites first</option>
+      </select>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filter recipes"></div>
+  </div>
   <p class="note" id="status">Loading your recipes…</p>
   <div id="grid" aria-live="polite"></div>
 </div></main>
@@ -231,6 +251,7 @@ const SITES=[['instagram.com','Instagram'],['tiktok.com','TikTok'],['pinterest.'
 const fromOf=u=>{let h='';try{h=new URL(u).hostname.replace(/^www\./,'')}catch{return u?'Other':'My own'}const m=SITES.find(([k])=>h===k||h.endsWith('.'+k)||(k.endsWith('.')&&h.includes(k)));return m?m[1]:h};
 const slugTitle=u=>{try{const seg=new URL(u).pathname.split('/').filter(x=>x&&!/^\d+$/.test(x)&&!/^(p|reel|reels|video|recipes?|pin|watch|shorts)$/i.test(x)).pop()||'';const t=decodeURIComponent(seg).replace(/\.[a-z]+$/,'').replace(/[-_]+/g,' ').replace(/\b(?=[a-z0-9]*\d)[a-z0-9]{6,}\b/gi,'').replace(/\s+/g,' ').replace(/ recipe$/i,'').trim();return t.length>3&&/[a-z]{3}/i.test(t)?t[0].toUpperCase()+t.slice(1):''}catch{return ''}};
 const tagsOn=new Set();
+let allTagsOpen=false;
 
 const plate=(i)=>{const [a,b]=COLORS[i%COLORS.length];return `<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="62" cy="68" rx="50" ry="46" fill="#0002"/><circle cx="58" cy="60" r="50" fill="#fffdf9"/><circle cx="58" cy="60" r="38" fill="#f1e8df"/><path d="M30 62c2-16 16-26 30-25 15 1 27 12 27 25 0 12-12 21-28 21S28 76 30 62z" fill="${a}"/><path d="M38 70c10 8 32 8 44-2-4 10-16 15-28 14-8 0-14-5-16-12z" fill="${b}"/><circle cx="48" cy="55" r="4" fill="#fff7"/><circle cx="66" cy="50" r="3" fill="#fff6"/><circle cx="72" cy="63" r="3.5" fill="${b}"/><path d="M20 34a50 50 0 0 1 30-22" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/></svg>`};
 const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
@@ -266,7 +287,9 @@ function render(){
   const froms=[...new Set(mine().map(r=>r.from||fromOf(r.source)))].sort();
   if(fromSel&&!froms.includes(fromSel))fromSel='';
   $('from').innerHTML='<option value="">From anywhere</option>'+froms.map(f=>`<option value="${esc(f)}"${f===fromSel?' selected':''}>${esc(f)}</option>`).join('');
-  $('chips').innerHTML=`<button class="chip" type="button" data-all aria-pressed="${!tagsOn.size&&!favOnly&&!stubOnly&&!partsOnly&&!friedOnly}">All <small>${nMine}</small></button><button class="chip" type="button" data-fav aria-pressed="${favOnly}">★ Favorites</button>`+(nParts?`<button class="chip" type="button" data-parts aria-pressed="${partsOnly}">Sauces, marinades &amp; rubs <small>${nParts}</small></button>`:'')+(nFried?`<button class="chip" type="button" data-fried aria-pressed="${friedOnly}">Fried <small>${nFried}</small></button>`:'')+(stubs?`<button class="chip" type="button" data-stub aria-pressed="${stubOnly}">Needs details <small>${stubs}</small></button>`:'')+tags.map(([t,n])=>`<button class="chip" type="button" data-tag="${esc(t)}" aria-pressed="${tagsOn.has(t)}">${esc(t)} <small>${n}</small></button>`).join('');
+  const nOn=tagsOn.size+favOnly+partsOnly+friedOnly+stubOnly+(fromSel?1:0);$('fcount').hidden=!nOn;$('fcount').textContent=nOn;$('fclear').hidden=!nOn;
+  const TAGS_SHOWN=12,shownTags=allTagsOpen?tags:tags.filter(([t],i)=>i<TAGS_SHOWN||tagsOn.has(t));
+  $('chips').innerHTML='<div class="fgroup"><span class="fh">Show</span>'+`<button class="chip" type="button" data-all aria-pressed="${!tagsOn.size&&!favOnly&&!stubOnly&&!partsOnly&&!friedOnly}">All <small>${nMine}</small></button><button class="chip" type="button" data-fav aria-pressed="${favOnly}">★ Favorites</button>`+(nParts?`<button class="chip" type="button" data-parts aria-pressed="${partsOnly}">Sauces, marinades &amp; rubs <small>${nParts}</small></button>`:'')+(nFried?`<button class="chip" type="button" data-fried aria-pressed="${friedOnly}">Fried <small>${nFried}</small></button>`:'')+(stubs?`<button class="chip" type="button" data-stub aria-pressed="${stubOnly}">Needs details <small>${stubs}</small></button>`:'')+'</div>'+(tags.length?'<div class="fgroup"><span class="fh">Tags</span>'+shownTags.map(([t,n])=>`<button class="chip" type="button" data-tag="${esc(t)}" aria-pressed="${tagsOn.has(t)}">${esc(t)} <small>${n}</small></button>`).join('')+(tags.length>TAGS_SHOWN?`<button class="more" type="button" data-more>${allTagsOpen?'Show fewer tags':'Show all '+tags.length+' tags'}</button>`:'')+'</div>':'');
   const rows=visible();
   const samples=[...recipes.values()].filter(r=>r.sample).length;
   const msg=mode==='loading'?'Loading your recipes…':mode==='slow'?'Still reaching your saved recipes. What you see may be out of date.':mode==='local'?'Saving isn\'t available in this view, so changes last only until you close the page.':mode==='error'?'Your saved recipes couldn\'t be reached. Changes may not save.':
@@ -320,9 +343,14 @@ function toast(msg,undo){$('t-msg').textContent=msg;$('t-undo').style.display=un
 
 $('q').addEventListener('input',e=>{q=e.target.value;render()});
 $('sort').addEventListener('change',e=>{sort=e.target.value;render()});
+const setFilters=open=>{$('fpanel').hidden=!open;$('ftog').setAttribute('aria-expanded',open);try{localStorage.setItem('recipe-box:filters-open',open?'1':'')}catch{}};
+setFilters((()=>{try{return localStorage.getItem('recipe-box:filters-open')==='1'}catch{return false}})());
+$('ftog').addEventListener('click',()=>setFilters($('fpanel').hidden));
+$('fclear').addEventListener('click',()=>{tagsOn.clear();favOnly=false;stubOnly=false;partsOnly=false;friedOnly=false;fromSel='';render()});
 $('from').addEventListener('change',e=>{fromSel=e.target.value;render()});
 $('add').addEventListener('click',()=>openEdit());
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-more')){allTagsOpen=!allTagsOpen;render();return}
   if(b.hasAttribute('data-all')){tagsOn.clear();favOnly=false;stubOnly=false;partsOnly=false;friedOnly=false}else if(b.hasAttribute('data-fav'))favOnly=!favOnly;else if(b.hasAttribute('data-parts'))partsOnly=!partsOnly;else if(b.hasAttribute('data-fried'))friedOnly=!friedOnly;else if(b.hasAttribute('data-stub'))stubOnly=!stubOnly;else{const t=b.dataset.tag;tagsOn.has(t)?tagsOn.delete(t):tagsOn.add(t)}render()});
 $('grid').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openView(c.dataset.id)});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
