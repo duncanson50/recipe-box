@@ -368,7 +368,7 @@ function showPhotoPrev(src){$('f-prev').innerHTML='';if(!src){$('f-rm').hidden=t
 $('f-photo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;pendingPhoto=f;dropPhoto=false;showPhotoPrev(URL.createObjectURL(f))});
 $('f-rm').addEventListener('click',()=>{pendingPhoto=null;dropPhoto=true;$('f-photo').value='';showPhotoPrev('')});
 async function uploadPhoto(){if(!pendingPhoto)return null;if(!assets)throw {code:'no_assets'};const b=await shrink(pendingPhoto);const r=await assets.upload(b);return r.id}
-const photoUrl=id=>'/_blob/'+encodeURIComponent(id);
+const photoUrl=id=>String(id).startsWith('photos/')?id:'/_blob/'+encodeURIComponent(id);
 function handleIncoming(text,files){
   const imgs=[...(files||[])].filter(f=>/^image\//.test(f.type));
   text=String(text||'').trim();

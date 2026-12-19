@@ -19,5 +19,6 @@ For now, recipes are saved on the device you add them on. A shared online databa
 | `local-store.js` | Saves recipes on this device |
 | `manifest.webmanifest`, `icons/` | Name and icon for the phone home screen |
 | `sw.js` | Lets the app open with no internet connection |
+| `seed/recipes.json`, `photos/` | Recipes brought over from the Claude version, loaded once on each device |
 
 Changes are made with Claude and reviewed here before they go live.
