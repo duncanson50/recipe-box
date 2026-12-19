@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipe box</title>
+<meta name="claude:search" content="A personal recipe organizer app. Import recipes from social media posts, cooking sites, pasted links or screenshots, or add them by hand with a photo. Pull sauces, marinades and rubs out as their own searchable recipes, and see a baked version for fried dishes. A shelf of new recipes to try from favorite sites, with ingredients, steps and tags, then browse them as a grid of cards, filter by tag, source or favorites, sort, and search by name or ingredient. Tomato-red header with plate illustrations on each recipe card, like a digital recipe box or cookbook app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16110f);--ink:light-dark(#22160f,#f6ece4);--mute:light-dark(#6b5a4e,#bba99b);
+--top:light-dark(#d9432b,#7c2617);--topink:#fff8f2;--sun:#f6b93b;--sunink:#2a1a08;
+--card:light-dark(#fff,#221a17);--line:light-dark(#eadfd6,#3a2d27);--chip:light-dark(#fbf1ea,#2b211d);--plum:light-dark(#4a1f3d,#e7b6d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--top);color:var(--topink);padding-top:clamp(22px,3vw,40px);padding-bottom:clamp(18px,2.5vw,30px)}
+h1{font:400 clamp(32px,5vw,48px)/1.05 "Young Serif",Georgia,serif;margin:0}
+.sub{margin:6px 0 18px;opacity:.9}
+.bar{display:flex;gap:10px;flex-wrap:wrap}
+.search{flex:1 1 260px;position:relative}
+.search svg{position:absolute;left:14px;top:50%;translate:0 -50%;opacity:.6;color:#22160f}
+input,textarea,select{font:inherit;font-size:16px;color:inherit}
+#q{width:100%;height:48px;border-radius:12px;border:0;padding:0 14px 0 42px;background:#fff8f2;color:#22160f}
+button{font:inherit;cursor:pointer;border-radius:12px;min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,.card:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.primary{background:var(--sun);color:var(--sunink);border:0;height:48px;padding:0 20px}
+.ghost{height:48px;background:transparent;color:var(--topink);border:1.5px solid #fff8f299}
+.src{font-size:13px;font-weight:600;color:var(--plum)}
+.stub{font-size:13px;background:var(--sun);color:var(--sunink);border-radius:999px;padding:2px 10px;font-weight:600}
+.tabs{display:flex;gap:6px;padding:0 22px 12px}.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.pane{display:grid;gap:12px;padding:0 22px 22px}
+.hint{font-size:14px;color:var(--mute);margin:0}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vphoto{display:block;width:100%;max-height:320px;object-fit:cover}
+.prev img{max-height:140px;border-radius:10px;display:block}
+.tip{font-size:14px;opacity:.85;margin:12px 0 0}
+body.drag main{outline:3px dashed var(--top);outline-offset:-8px}
+.kind{font-size:13px;background:var(--plum);color:var(--bg);border-radius:999px;padding:2px 10px;font-weight:600}
+.fry{font-size:13px;border:1.5px solid var(--top);color:var(--top);border-radius:999px;padding:1px 9px;font-weight:600}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.bake{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--chip);border-left:4px solid var(--top)}.bake p{margin:4px 0 0}
+.link{min-height:36px;margin:4px 6px 0 0;border-radius:999px;font-weight:500;background:var(--chip);border:0}
+#f-cook{display:grid;gap:10px}#f-cook[hidden]{display:none}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:10px;margin:0}legend{font-weight:600;font-size:14px;padding:0 4px}
+.check{display:flex;gap:8px;align-items:center;font-weight:500}.check input{width:20px;height:20px}
+.picks{display:grid;gap:4px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px}.picks label,#f-parts label{display:flex;gap:8px;align-items:flex-start;font-weight:400}
+.picks input,#f-parts input{width:18px;height:18px;margin-top:3px;flex:none}
+#try{padding-block:18px 6px;background:var(--chip)}
+#try h2{margin:0 0 4px;font:400 clamp(24px,3.5vw,30px)/1.1 "Young Serif",Georgia,serif}
+#try-list{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 2px 14px}
+.tcard{flex:0 0 min(78vw,250px);scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.tbody{all:unset;cursor:pointer;display:grid;gap:4px;padding-bottom:6px}.tbody:focus-visible{outline:3px solid var(--sun)}
+.tbody .src,.tbody h3,.why{padding:0 12px}.tbody h3{margin:0;font:400 18px/1.2 "Young Serif",Georgia,serif}
+.why{margin:0;font-size:14px;color:var(--mute)}
+.tacts{display:flex;gap:8px;padding:8px 12px 12px;margin-top:auto}.tacts button{flex:1;min-height:40px;height:auto;padding:0 10px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs img{height:64px;border-radius:8px}
+#sort,#from{height:48px;border-radius:12px;border:0;padding:0 12px;background:#fff8f2;color:#22160f}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding-block:16px 6px}
+.chip{min-height:38px;padding:0 14px;border-radius:999px;background:var(--chip);border:1px solid transparent;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chip small{opacity:.65;margin-left:4px;font-size:13px}
+.note{color:var(--mute);font-size:14px;margin:4px 0 14px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:18px;padding-bottom:48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;text-align:left;padding:0;display:flex;flex-direction:column;min-height:0;font-weight:400}
+.card:hover{border-color:var(--mute)}
+.art{height:132px;display:grid;place-items:center;position:relative}
+.art svg{width:118px;height:118px}
+.fav{position:absolute;top:8px;right:10px;font-size:22px;color:#fff;text-shadow:0 1px 2px #0004}
+.body{padding:12px 14px 14px;display:grid;gap:6px}
+.card h3{margin:0;font:400 19px/1.2 "Young Serif",Georgia,serif}
+.meta{color:var(--mute);font-size:14px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:13px;background:var(--chip);border-radius:999px;padding:2px 10px}
+.empty{grid-column:1/-1;text-align:center;padding:48px 16px;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font:400 24px/1.2 "Young Serif",Georgia,serif;margin-bottom:6px}
+dialog{border:0;border-radius:18px;padding:0;width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#1a0d0699}
+.dh{padding:20px 22px 14px;display:flex;gap:12px;align-items:flex-start}
+.dh h2{flex:1;margin:0;font:400 clamp(26px,4vw,34px)/1.1 "Young Serif",Georgia,serif}
+.x{min-width:44px;padding:0;font-size:22px;line-height:1}
+.db{padding:0 22px 22px}
+.db h4{margin:18px 0 6px;font-size:15px;color:var(--plum)}
+.db ul,.db ol{margin:0;padding-left:22px}.db li{margin:3px 0}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.danger{color:#c2321d}
+form{display:grid;gap:12px;padding:0 22px 22px}
+label{display:grid;gap:4px;font-weight:600;font-size:14px}
+label span{font-weight:400;color:var(--mute)}
+form input,form textarea,form select{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);font-weight:400}
+textarea{resize:vertical;min-height:96px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sugg{display:flex;gap:6px;flex-wrap:wrap}.sugg button{min-height:32px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:500;background:var(--chip);border:0}
+#toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9;max-width:calc(100vw - 32px)}
+#toast.on{display:flex}
+#toast button{background:transparent;color:var(--sun);border:0;min-height:36px}
+#status{font-size:14px;color:var(--mute)}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#d9432b">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Recipes">
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Recipe box</h1>
+  <p class="sub">Your saved recipes, tagged and searchable.</p>
+  <div class="bar">
+    <div class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="q" type="search" placeholder="Search by name, ingredient or tag" aria-label="Search recipes" autocomplete="off">
+    </div>
+    <select id="from" aria-label="Where it came from"><option value="">From anywhere</option></select>
+    <select id="sort" aria-label="Sort recipes">
+      <option value="new">Newest first</option>
+      <option value="az">A to Z</option>
+      <option value="quick">Quickest first</option>
+      <option value="few">Fewest ingredients</option>
+      <option value="fav">Favorites first</option>
+    </select>
+    <button id="imp" class="primary" type="button">Import</button>
+    <button id="add" class="ghost" type="button">+ Add by hand</button>
+  </div>
+  <p class="tip">Tip: paste a link or drop a screenshot anywhere on this page to import it.</p>
+</div></header>
+
+<section id="try" class="band" hidden aria-labelledby="try-h"><div class="wrap">
+  <h2 id="try-h">New to try <small id="try-n" class="hint"></small></h2>
+  <p class="hint">Picked for you from sites you like. Keep the ones you want and they join your recipes.</p>
+  <div id="try-list"></div>
+</div></section>
+
+<main class="band"><div class="wrap">
+  <div class="chips" id="chips" role="group" aria-label="Filter by tag"></div>
+  <p class="note" id="status">Loading your recipes…</p>
+  <div id="grid" aria-live="polite"></div>
+</div></main>
+
+<dialog id="view" aria-labelledby="v-title">
+  <div class="dh"><h2 id="v-title"></h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="db" id="v-body"></div>
+</dialog>
+
+<dialog id="edit" aria-labelledby="e-title">
+  <div class="dh"><h2 id="e-title">Add a recipe</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <form id="f" novalidate>
+    <label for="f-title">Name<input id="f-title" required placeholder="e.g. Lemon garlic pasta"></label>
+    <label for="f-photo">Photo <span>optional</span><input id="f-photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+    <div class="prev" id="f-prev"></div><div><button type="button" id="f-rm" hidden>Remove photo</button></div>
+    <div class="row">
+      <label for="f-min">Total time <span>minutes</span><input id="f-min" type="number" min="0" inputmode="numeric" placeholder="30"></label>
+      <label for="f-serves">Serves<input id="f-serves" type="number" min="1" inputmode="numeric" placeholder="4"></label>
+    </div>
+    <label for="f-tags">Tags <span>separate with commas</span><input id="f-tags" placeholder="dinner, vegetarian, quick"></label>
+    <div class="sugg" id="sugg"></div>
+    <label for="f-ing">Ingredients <span>one per line</span><textarea id="f-ing" rows="5"></textarea></label>
+    <label for="f-steps">Steps <span>one per line</span><textarea id="f-steps" rows="5"></textarea></label>
+    <label for="f-notes">Notes<textarea id="f-notes" rows="2" placeholder="Swaps, tips, who loved it"></textarea></label>
+    <label for="f-src">Source link <span>optional</span><input id="f-src" type="url" placeholder="https://"></label>
+    <fieldset><legend>Fried or baked</legend>
+      <label class="check" for="f-fried"><input id="f-fried" type="checkbox"> This recipe is fried</label>
+      <div id="f-cook" hidden>
+        <label for="f-bake">Can you bake it instead?<select id="f-bake"><option value="yes">Yes, bake it</option><option value="maybe">Maybe, worth a try</option><option value="no">No, keep it fried</option></select></label>
+        <label for="f-baketip">How to bake it, or why it needs frying<textarea id="f-baketip" rows="2" placeholder="e.g. Spray with oil, bake at 425°F on a rack for 20 minutes"></textarea></label>
+      </div>
+    </fieldset>
+    <label for="f-part">Is this a reusable part? <span>a sauce, marinade or rub you use in other dishes</span><select id="f-part"><option value="">No, it's a full recipe</option><option>sauce</option><option>marinade</option><option>rub</option><option>glaze</option><option>dressing</option><option>dip</option><option>butter</option><option>seasoning</option><option>salsa</option><option>other</option></select></label>
+    <div id="f-parts"></div>
+    <div class="acts"><button class="primary" type="submit" id="f-save">Save recipe</button><button type="button" data-close>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="import" aria-labelledby="i-title">
+  <div class="dh"><h2 id="i-title">Import recipes</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tab-one" aria-selected="true">One recipe</button>
+    <button type="button" role="tab" id="tab-many" aria-selected="false">Many links at once</button>
+  </div>
+  <div class="pane" id="pane-one">
+    <p class="hint">Paste the link to an Instagram, TikTok, Pinterest, YouTube or Facebook post, a Food Network page or any recipe site. Then paste the recipe text (the caption or the page's ingredients and steps), or add screenshots, and Claude will fill in the recipe for you to check.</p>
+    <label for="i-url">Link<input id="i-url" type="url" placeholder="https://www.foodnetwork.com/recipes/…"></label>
+    <label for="i-text">Recipe text <span>caption, description or copied page text</span><textarea id="i-text" rows="6" placeholder="Paste the caption or the ingredients and steps here"></textarea></label>
+    <label for="i-img">Screenshots <span>optional, handy for video posts</span><input id="i-img" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
+    <div class="thumbs" id="i-thumbs"></div>
+    <p class="hint" id="i-msg" role="status"></p>
+    <div class="acts"><button class="primary" type="button" id="i-go">Read recipe</button><button type="button" data-close>Cancel</button></div>
+  </div>
+  <div class="pane" id="pane-many" hidden>
+    <p class="hint">Moving a big collection over? Paste all your saved links, one per line. Each becomes a card marked "Needs details" so nothing gets lost, and you can fill them in later with Import.</p>
+    <label for="i-links">Links <span>one per line</span><textarea id="i-links" rows="8" placeholder="https://www.instagram.com/p/…&#10;https://www.foodnetwork.com/recipes/…"></textarea></label>
+    <p class="hint" id="m-msg" role="status"></p>
+    <div class="acts"><button class="primary" type="button" id="m-go">Add these links</button><button type="button" data-close>Cancel</button></div>
+  </div>
+</dialog>
+
+<dialog id="part" aria-labelledby="p-title">
+  <div class="dh"><h2 id="p-title">Pull out a part</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="pane">
+    <p class="hint">Save a sauce, marinade or rub from this recipe as its own recipe, so you can find it and use it with other dishes. It stays linked to this one.</p>
+    <div class="row">
+      <label for="p-name">Name<input id="p-name"></label>
+      <label for="p-kind">Kind<select id="p-kind"><option>sauce</option><option>marinade</option><option>rub</option><option>glaze</option><option>dressing</option><option>dip</option><option>butter</option><option>seasoning</option><option>salsa</option><option>other</option></select></label>
+    </div>
+    <b>Ingredients for this part</b><div class="picks" id="p-ing"></div>
+    <b>Steps for this part <span class="hint">optional</span></b><div class="picks" id="p-steps"></div>
+    <p class="hint" id="p-msg" role="status"></p>
+    <div class="acts"><button class="primary" type="button" id="p-save">Save part</button><button type="button" data-close>Cancel</button></div>
+  </div>
+</dialog>
+
+<div id="toast" role="status"><span id="t-msg"></span><button id="t-undo" type="button">Undo</button></div>
+
+<script src="local-store.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLORS=[['#f6b93b','#e1683a'],['#7fb069','#3f7d3a'],['#e85d75','#b23a48'],['#4fa3c7','#2a6f97'],['#c98bdb','#7b3f8c'],['#f08a4b','#a8441c'],['#d9b26f','#8a5a2b']];
+const recipes=new Map();
+let partsOnly=false,friedOnly=false;
+let db=null,ai=null,assets=null,mode='loading',q='',sort='new',fromSel='',favOnly=false,stubOnly=false,editingId=null,importFor=null,lastDel=null,toastT=0,shots=[];
+const SITES=[['instagram.com','Instagram'],['tiktok.com','TikTok'],['pinterest.','Pinterest'],['pin.it','Pinterest'],['youtube.com','YouTube'],['youtu.be','YouTube'],['facebook.com','Facebook'],['fb.watch','Facebook'],['foodnetwork.','Food Network'],['allrecipes.com','Allrecipes'],['nytimes.com','NYT Cooking'],['seriouseats.com','Serious Eats'],['bonappetit.com','Bon Appétit'],['x.com','X'],['twitter.com','X'],['reddit.com','Reddit']];
+const fromOf=u=>{let h='';try{h=new URL(u).hostname.replace(/^www\./,'')}catch{return u?'Other':'My own'}const m=SITES.find(([k])=>h===k||h.endsWith('.'+k)||(k.endsWith('.')&&h.includes(k)));return m?m[1]:h};
+const slugTitle=u=>{try{const seg=new URL(u).pathname.split('/').filter(x=>x&&!/^\d+$/.test(x)&&!/^(p|reel|reels|video|recipes?|pin|watch|shorts)$/i.test(x)).pop()||'';const t=decodeURIComponent(seg).replace(/\.[a-z]+$/,'').replace(/[-_]+/g,' ').replace(/\b(?=[a-z0-9]*\d)[a-z0-9]{6,}\b/gi,'').replace(/\s+/g,' ').replace(/ recipe$/i,'').trim();return t.length>3&&/[a-z]{3}/i.test(t)?t[0].toUpperCase()+t.slice(1):''}catch{return ''}};
+const tagsOn=new Set();
+
+const plate=(i)=>{const [a,b]=COLORS[i%COLORS.length];return `<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="62" cy="68" rx="50" ry="46" fill="#0002"/><circle cx="58" cy="60" r="50" fill="#fffdf9"/><circle cx="58" cy="60" r="38" fill="#f1e8df"/><path d="M30 62c2-16 16-26 30-25 15 1 27 12 27 25 0 12-12 21-28 21S28 76 30 62z" fill="${a}"/><path d="M38 70c10 8 32 8 44-2-4 10-16 15-28 14-8 0-14-5-16-12z" fill="${b}"/><circle cx="48" cy="55" r="4" fill="#fff7"/><circle cx="66" cy="50" r="3" fill="#fff6"/><circle cx="72" cy="63" r="3.5" fill="${b}"/><path d="M20 34a50 50 0 0 1 30-22" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/></svg>`};
+const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
+const list=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const tagList=s=>[...new Set(String(s||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean))];
+const mins=m=>!m?'':m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
+
+function visible(){
+  const words=q.toLowerCase().split(/\s+/).filter(Boolean);
+  let rows=[...recipes.entries()].map(([id,r])=>({id,...r})).filter(r=>{
+    if(r.totry||r.skipped)return false;
+    if(favOnly&&!r.fav)return false;
+    if(stubOnly&&!r.stub)return false;
+    if(partsOnly&&!r.part)return false;
+    if(friedOnly&&!r.fried)return false;
+    if(fromSel&&(r.from||fromOf(r.source))!==fromSel)return false;
+    for(const t of tagsOn)if(!(r.tags||[]).includes(t))return false;
+    if(!words.length)return true;
+    const hay=[r.title,r.part||'',r.fried?'fried':'',r.bakeTip||'',r.from||'',(r.tags||[]).join(' '),(r.ingredients||[]).join(' '),r.notes].join(' ').toLowerCase();
+    return words.every(w=>hay.includes(w));
+  });
+  const by={new:(a,b)=>(b.created||0)-(a.created||0),az:(a,b)=>String(a.title).localeCompare(String(b.title)),quick:(a,b)=>(a.minutes||1e9)-(b.minutes||1e9),few:(a,b)=>((a.ingredients||[]).length||1e9)-((b.ingredients||[]).length||1e9),fav:(a,b)=>(!!b.fav-!!a.fav)||(b.created||0)-(a.created||0)};
+  return rows.sort(by[sort]);
+}
+function allTags(){const c={};for(const r of mine())for(const t of r.tags||[])c[t]=(c[t]||0)+1;return Object.entries(c).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}
+
+const mine=()=>[...recipes.values()].filter(r=>!r.totry&&!r.skipped);
+function render(){
+  renderTry();
+  const tags=allTags();
+  const stubs=mine().filter(r=>r.stub).length;if(!stubs)stubOnly=false;
+  const nParts=mine().filter(r=>r.part).length,nFried=mine().filter(r=>r.fried).length,nMine=mine().length;
+  const froms=[...new Set(mine().map(r=>r.from||fromOf(r.source)))].sort();
+  if(fromSel&&!froms.includes(fromSel))fromSel='';
+  $('from').innerHTML='<option value="">From anywhere</option>'+froms.map(f=>`<option value="${esc(f)}"${f===fromSel?' selected':''}>${esc(f)}</option>`).join('');
+  $('chips').innerHTML=`<button class="chip" type="button" data-all aria-pressed="${!tagsOn.size&&!favOnly&&!stubOnly&&!partsOnly&&!friedOnly}">All <small>${nMine}</small></button><button class="chip" type="button" data-fav aria-pressed="${favOnly}">★ Favorites</button>`+(nParts?`<button class="chip" type="button" data-parts aria-pressed="${partsOnly}">Sauces, marinades &amp; rubs <small>${nParts}</small></button>`:'')+(nFried?`<button class="chip" type="button" data-fried aria-pressed="${friedOnly}">Fried <small>${nFried}</small></button>`:'')+(stubs?`<button class="chip" type="button" data-stub aria-pressed="${stubOnly}">Needs details <small>${stubs}</small></button>`:'')+tags.map(([t,n])=>`<button class="chip" type="button" data-tag="${esc(t)}" aria-pressed="${tagsOn.has(t)}">${esc(t)} <small>${n}</small></button>`).join('');
+  const rows=visible();
+  const samples=[...recipes.values()].filter(r=>r.sample).length;
+  const msg=mode==='loading'?'Loading your recipes…':mode==='slow'?'Still reaching your saved recipes. What you see may be out of date.':mode==='local'?'Saving isn\'t available in this view, so changes last only until you close the page.':mode==='error'?'Your saved recipes couldn\'t be reached. Changes may not save.':
+    `Showing ${rows.length} of ${nMine} recipe${nMine===1?'':'s'}`+(samples?`. ${samples} are samples to start you off, so edit or delete them freely.`:'.');
+  $('status').textContent=msg;
+  if(mode==='loading'){$('grid').innerHTML='';return}
+  $('grid').innerHTML=rows.length?rows.map(r=>`<button class="card" type="button" data-id="${esc(r.id)}"><div class="art" style="background:${COLORS[(r.color||0)%COLORS.length][0]}33">${r.photo?`<img src="${esc(photoUrl(r.photo))}" alt="" loading="lazy">`:plate(r.color||0)}${r.fav?'<span class="fav" aria-label="Favorite">★</span>':''}</div><div class="body"><span class="src">${esc(r.from||fromOf(r.source))}</span><h3>${esc(r.title)}</h3>${(r.stub||r.part||r.fried)?`<span class="badges">${r.stub?'<span class="stub">Needs details</span>':''}${r.part?`<span class="kind">${esc(cap(r.part))}</span>`:''}${fryBadge(r)}</span>`:''}<div class="meta">${[mins(r.minutes),r.serves?'serves '+esc(r.serves):''].filter(Boolean).join(' · ')}</div><div class="tags">${(r.tags||[]).slice(0,3).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div></div></button>`).join('')
+   :recipes.size?`<div class="empty"><b>No matches</b>Try another word, or clear the tag filters.</div>`:`<div class="empty"><b>Your recipe box is empty</b>Add your first recipe with the yellow button above.</div>`;
+}
+
+function openView(id){
+  const r=recipes.get(id);if(!r)return;
+  $('v-title').textContent=r.title;
+  const ph=$('view').querySelector('.vphoto');if(ph)ph.remove();
+  if(r.photo){const im=document.createElement('img');im.className='vphoto';im.alt=r.title;im.src=photoUrl(r.photo);$('view').prepend(im)}
+  const src=/^https:\/\//i.test(r.source||'')?`<h4>Source</h4><a href="${esc(r.source)}" target="_blank" rel="noopener">${esc(r.source)}</a>`:'';
+  $('v-body').innerHTML=`<span class="src">From ${esc(r.from||fromOf(r.source))}</span>${r.stub?' <span class="stub">Needs details</span>':''}<div class="meta">${[mins(r.minutes),r.serves?'Serves '+esc(r.serves):''].filter(Boolean).join(' · ')}</div>
+  <div class="tags" style="margin-top:8px">${r.part?`<span class="kind">${esc(cap(r.part))}</span>`:''}${(r.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+  ${bakeBox(r)}
+  ${linkBtns(r.parts||[])?`<h4>Sauces, marinades and rubs in this recipe</h4><div>${linkBtns(r.parts||[])}</div>`:''}
+  ${linkBtns(r.partOf||[])?`<h4>Used in</h4><div>${linkBtns(r.partOf||[])}</div>`:''}
+  ${(r.ingredients||[]).length?`<h4>Ingredients</h4><ul>${r.ingredients.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+  ${(r.steps||[]).length?`<h4>Steps</h4><ol>${r.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
+  ${r.notes?`<h4>Notes</h4><p style="margin:0">${esc(r.notes)}</p>`:''}${src}
+  <div class="acts">${r.stub?'<button type="button" class="primary" data-act="fill">Fill in with Import</button>':''}<button type="button" data-act="fav">${r.fav?'★ Unfavorite':'☆ Favorite'}</button><button type="button" data-act="edit">Edit</button>${!r.part&&(r.ingredients||[]).length?'<button type="button" data-act="part">Pull out a part</button>':''}<button type="button" class="danger" data-act="del">Delete</button></div>`;
+  $('v-body').dataset.id=id;
+  if(!$('view').open)$('view').showModal();
+}
+
+function openEdit(id,pre){
+  editingId=id||null;const r={...(id?recipes.get(id):{}),...(pre||{})};delete r.photoFile;delete r.parts;
+  $('e-title').textContent=id?'Edit recipe':'Add a recipe';
+  $('f-title').value=r.title||'';$('f-min').value=r.minutes||'';$('f-serves').value=r.serves||'';
+  $('f-tags').value=(r.tags||[]).join(', ');$('f-ing').value=(r.ingredients||[]).join('\n');
+  $('f-steps').value=(r.steps||[]).join('\n');$('f-notes').value=r.notes||'';$('f-src').value=r.source||'';
+  $('f-fried').checked=!!r.fried;$('f-cook').hidden=!r.fried;$('f-bake').value=r.bake||'yes';$('f-baketip').value=r.bakeTip||'';$('f-part').value=r.part||'';
+  pendingParts=Array.isArray(pre?.parts)?pre.parts:[];showFoundParts();
+  pendingPhoto=(pre&&pre.photoFile)||null;dropPhoto=false;$('f-photo').value='';showPhotoPrev(pendingPhoto?URL.createObjectURL(pendingPhoto):r.photo?photoUrl(r.photo):'');
+  renderSugg();$('view').close();$('import').close();$('edit').showModal();$('f-title').focus();
+}
+function renderSugg(){const have=tagList($('f-tags').value);$('sugg').innerHTML=allTags().map(([t])=>t).filter(t=>!have.includes(t)).slice(0,14).map(t=>`<button type="button" data-t="${esc(t)}">+ ${esc(t)}</button>`).join('')}
+
+async function save(id,data){
+  if(db){try{await db.collection('recipes').doc(id).set(data);}catch(e){toast(e?.code==='quota_exceeded'?'Your recipe box is full. Delete a few to save more.':'Couldn\'t save that. Please try again.');throw e}}
+  else{recipes.set(id,data);render();}
+}
+async function remove(id){
+  if(db){await db.collection('recipes').doc(id).delete()}else{recipes.delete(id);render()}
+}
+function toast(msg,undo){$('t-msg').textContent=msg;$('t-undo').style.display=undo?'':'none';$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),6000)}
+
+$('q').addEventListener('input',e=>{q=e.target.value;render()});
+$('sort').addEventListener('change',e=>{sort=e.target.value;render()});
+$('from').addEventListener('change',e=>{fromSel=e.target.value;render()});
+$('add').addEventListener('click',()=>openEdit());
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-all')){tagsOn.clear();favOnly=false;stubOnly=false;partsOnly=false;friedOnly=false}else if(b.hasAttribute('data-fav'))favOnly=!favOnly;else if(b.hasAttribute('data-parts'))partsOnly=!partsOnly;else if(b.hasAttribute('data-fried'))friedOnly=!friedOnly;else if(b.hasAttribute('data-stub'))stubOnly=!stubOnly;else{const t=b.dataset.tag;tagsOn.has(t)?tagsOn.delete(t):tagsOn.add(t)}render()});
+$('grid').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openView(c.dataset.id)});
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
+$('f-tags').addEventListener('input',renderSugg);
+$('sugg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const cur=tagList($('f-tags').value);cur.push(b.dataset.t);$('f-tags').value=cur.join(', ');renderSugg()});
+$('v-body').addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b)return;const id=$('v-body').dataset.id,r=recipes.get(id);if(!r)return;
+  if(b.dataset.act==='edit')openEdit(id);
+  else if(b.dataset.act==='fill')openImport(id);
+  else if(b.dataset.act==='part')openPart(id);
+  else if(b.dataset.act==='fav'){const n={...r,fav:!r.fav};recipes.set(id,n);openView(id);render();save(id,n).catch(()=>{})}
+  else if(b.dataset.act==='del'){lastDel={id,data:{...r}};$('view').close();recipes.delete(id);render();toast(`Deleted “${r.title}”`,true);remove(id).catch(()=>toast('Couldn\'t delete that. Please try again.'))}
+});
+$('t-undo').addEventListener('click',()=>{if(!lastDel)return;const {id,data}=lastDel;lastDel=null;recipes.set(id,data);render();save(id,data).catch(()=>{});$('toast').classList.remove('on')});
+$('f').addEventListener('submit',async e=>{e.preventDefault();
+  const title=$('f-title').value.trim();if(!title){$('f-title').focus();$('f-title').setCustomValidity('Give the recipe a name');$('f-title').reportValidity();return}
+  $('f-title').setCustomValidity('');
+  const old=editingId?recipes.get(editingId):null;
+  const id=editingId||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  const data={title,minutes:+$('f-min').value||0,serves:+$('f-serves').value||0,tags:tagList($('f-tags').value),ingredients:list($('f-ing').value),steps:list($('f-steps').value),notes:$('f-notes').value.trim(),source:$('f-src').value.trim(),fav:!!old?.fav,created:old?.created||Date.now(),color:old?.color??hash(title)%COLORS.length};
+  data.from=fromOf(data.source);
+  if(old?.photo&&!dropPhoto)data.photo=old.photo;
+  if(old?.stub&&!data.ingredients.length&&!data.steps.length)data.stub=true;
+  if(old?.sample)data.sample=true;
+  if(old?.parts)data.parts=old.parts;if(old?.partOf)data.partOf=old.partOf;
+  if($('f-part').value)data.part=$('f-part').value;
+  if($('f-fried').checked){data.fried=true;data.bake=$('f-bake').value;data.bakeTip=$('f-baketip').value.trim()}
+  const keepParts=pendingParts.filter((p,i)=>$('f-parts').querySelector(`[data-pp="${i}"]`)?.checked);
+  $('f-save').disabled=true;
+  try{
+    if(pendingPhoto){try{data.photo=await uploadPhoto()}catch(err){toast('Couldn\'t save the photo, so the recipe was saved without it.')}}
+    await save(id,data);recipes.set(id,data);
+    for(const p of keepParts){try{await savePart(id,p)}catch{}}
+    pendingParts=[];pendingPhoto=null;$('edit').close();$('f').reset();render();openView(id)}catch{}finally{$('f-save').disabled=false}
+});
+const dupOf=u=>{if(!u)return null;const n=x=>String(x||'').replace(/[?#].*$/,'').replace(/\/$/,'').replace(/^https?:\/\/(www\.)?/,'');for(const r of recipes.values())if(r.source&&n(r.source)===n(u))return r;return null};
+function setTab(many){$('tab-one').setAttribute('aria-selected',!many);$('tab-many').setAttribute('aria-selected',many);$('pane-one').hidden=many;$('pane-many').hidden=!many}
+$('tab-one').addEventListener('click',()=>setTab(false));$('tab-many').addEventListener('click',()=>setTab(true));
+function openImport(forId,pre){importFor=forId||null;const r=forId?recipes.get(forId):null;$('i-url').value=pre?.url||r?.source||'';$('i-text').value=pre?.text||'';$('i-img').value='';shots=(pre?.files||[]).slice(0,4);showShots();$('i-msg').textContent=ai?'':'Reading recipes automatically isn\'t available in this view. Paste the text anyway and you can tidy it on the next screen.';setTab(false);$('view').close();$('import').showModal()}
+$('imp').addEventListener('click',()=>openImport());
+let pendingPhoto=null,dropPhoto=false;
+const shrink=f=>new Promise((res)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>res(b||f),'image/jpeg',.85);URL.revokeObjectURL(im.src)};im.onerror=()=>res(f);im.src=URL.createObjectURL(f)});
+function showPhotoPrev(src){$('f-prev').innerHTML='';if(!src){$('f-rm').hidden=true;return}const im=document.createElement('img');im.alt='Recipe photo';im.src=src;$('f-prev').append(im);$('f-rm').hidden=false}
+$('f-photo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;pendingPhoto=f;dropPhoto=false;showPhotoPrev(URL.createObjectURL(f))});
+$('f-rm').addEventListener('click',()=>{pendingPhoto=null;dropPhoto=true;$('f-photo').value='';showPhotoPrev('')});
+async function uploadPhoto(){if(!pendingPhoto)return null;if(!assets)throw {code:'no_assets'};const b=await shrink(pendingPhoto);const r=await assets.upload(b);return r.id}
+const photoUrl=id=>'/_blob/'+encodeURIComponent(id);
+function handleIncoming(text,files){
+  const imgs=[...(files||[])].filter(f=>/^image\//.test(f.type));
+  text=String(text||'').trim();
+  if(!text&&!imgs.length)return false;
+  const m=text.match(/https?:\/\/[^\s<>"']+/i);
+  const url=m?m[0]:'';const rest=url&&text===url?'':text;
+  openImport(null,{url,text:rest,files:imgs});
+  return true;
+}
+document.addEventListener('paste',e=>{if(document.querySelector('dialog[open]'))return;const t=e.target;if(t.closest&&t.closest('input,textarea,select'))return;
+  const cd=e.clipboardData;if(handleIncoming(cd?.getData('text'),cd?.files))e.preventDefault()});
+document.addEventListener('dragover',e=>{if(!document.querySelector('dialog[open]')){e.preventDefault();document.body.classList.add('drag')}});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
+document.addEventListener('drop',e=>{document.body.classList.remove('drag');if(document.querySelector('dialog[open]'))return;e.preventDefault();const dt=e.dataTransfer;handleIncoming(dt?.getData('text/uri-list')||dt?.getData('text'),dt?.files)});
+
+function showShots(){$('i-thumbs').innerHTML='';for(const f of shots){const im=document.createElement('img');im.alt='Screenshot';im.src=URL.createObjectURL(f);$('i-thumbs').append(im)}}
+$('i-img').addEventListener('change',e=>{shots=[...e.target.files].slice(0,4);showShots()});
+const linesOf=s=>Array.isArray(s)?s.map(x=>String(x).trim()).filter(Boolean):list(s);
+$('i-go').addEventListener('click',async()=>{
+  const url=$('i-url').value.trim(),text=$('i-text').value.trim();
+  if(url&&!importFor&&dupOf(url)){$('i-msg').textContent='You already saved this link as “'+dupOf(url).title+'”.';return}
+  if(!text&&!shots.length){if(!url){$('i-msg').textContent='Paste a link, some recipe text or a screenshot first.';return}
+    $('i-msg').textContent='';openEdit(importFor,{title:recipes.get(importFor)?.title||slugTitle(url),source:url});return}
+  if(!ai){openEdit(importFor,{photoFile:shots[0],title:slugTitle(url)||text.split('\n')[0].slice(0,80),source:url,notes:text});return}
+  const b=$('i-go');b.disabled=true;$('i-msg').textContent='Reading the recipe…';
+  try{
+    const prompt=`You turn a saved recipe into structured data. The source link is: ${url||'none'}. Known tags in this collection: ${allTags().map(t=>t[0]).join(', ')||'none'}.
+Return JSON only: {"title":string,"minutes":number (total time, 0 if unknown),"serves":number (0 if unknown),"tags":string[] (2-5 lowercase tags such as meal type, main ingredient, cuisine, diet; reuse known tags where they fit),"ingredients":string[] (one per item with amounts),"steps":string[] (one per step, as clear short instructions),"notes":string (useful tips from the text, else ""),"fried":boolean (true if the main cooking method is deep-frying or shallow frying),"bake":"yes"|"maybe"|"no" (only if fried: would a baked or air-fried version work well),"bakeTip":string (only if fried: how to bake or air fry it, with temperature, time and tips for crispness, or why it must stay fried; else ""),"parts":[{"name":string,"kind":"sauce"|"marinade"|"rub"|"glaze"|"dressing"|"dip"|"butter"|"seasoning"|"salsa"|"other","ingredients":string[],"steps":string[]}] (reusable sub-recipes in it, such as a sauce, marinade, rub or dressing someone could use with other dishes; [] if none)}.
+Ignore hashtags, emojis, sponsor and "link in bio" text. If the text and screenshots have no ingredients or steps, leave those arrays empty rather than inventing them.
+The recipe text is between the markers:
+<<<
+${text||'(see the screenshots)'}
+>>>`;
+    const opts={modelTier:'default'};if(shots.length)opts.images=shots;
+    const v=await ai.json(prompt,opts);
+    openEdit(importFor,{photoFile:shots[0],title:String(v?.title||slugTitle(url)||'Untitled recipe'),minutes:+v?.minutes||0,serves:+v?.serves||0,tags:tagList((Array.isArray(v?.tags)?v.tags:[]).join(',')),ingredients:linesOf(v?.ingredients),steps:linesOf(v?.steps),notes:String(v?.notes||''),source:url,fried:!!v?.fried,bake:['yes','maybe','no'].includes(v?.bake)?v.bake:'yes',bakeTip:v?.fried?String(v?.bakeTip||''):'',parts:(Array.isArray(v?.parts)?v.parts:[]).filter(p=>p&&p.name&&Array.isArray(p.ingredients)&&p.ingredients.length).slice(0,5).map(p=>({name:String(p.name),kind:KINDS.includes(p.kind)?p.kind:'other',ingredients:linesOf(p.ingredients),steps:linesOf(p.steps)}))});
+  }catch(e){$('i-msg').textContent=e?.code==='rate_limited'?'Too many reads just now. Wait a minute and try again.':'Couldn\'t read that one. You can still add it by hand.';}
+  finally{b.disabled=false}
+});
+$('m-go').addEventListener('click',async()=>{
+  const urls=[...new Set(list($('i-links').value).filter(u=>/^https?:\/\//i.test(u)))];
+  const fresh=urls.filter(u=>!dupOf(u));
+  if(!fresh.length){$('m-msg').textContent=urls.length?'All of these links are already saved.':'Paste at least one link that starts with https://';return}
+  const b=$('m-go');b.disabled=true;let n=0;
+  for(const u of fresh){const id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const from=fromOf(u);
+    const data={title:slugTitle(u)||('Saved from '+from),minutes:0,serves:0,tags:[],ingredients:[],steps:[],notes:'',source:u,from,fav:false,created:Date.now()+n,color:hash(u)%COLORS.length,stub:true};
+    try{await save(id,data);recipes.set(id,data);n++}catch{break}}
+  b.disabled=false;$('i-links').value='';$('m-msg').textContent='';$('import').close();stubOnly=true;render();
+  toast(`Added ${n} link${n===1?'':'s'}`+(urls.length>fresh.length?`, skipped ${urls.length-fresh.length} already saved`:''));
+});
+const KINDS=['sauce','marinade','rub','glaze','dressing','dip','butter','seasoning','salsa','other'];
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
+const PREFIX=/^([A-Za-z][A-Za-z ]{1,24}):\s+/;
+let pendingParts=[];
+function fryBadge(r){if(!r.fried)return '';const t=r.bake==='yes'?'Fried · bake it':r.bake==='maybe'?'Fried · maybe bake':r.bake==='no'?'Fried · keep fried':'Fried';return `<span class="fry">${t}</span>`}
+function linkBtns(ids){return ids.filter(i=>recipes.has(i)).map(i=>`<button type="button" class="link" data-open="${esc(i)}">${esc(recipes.get(i).title)}</button>`).join('')}
+function bakeBox(r){if(!r.fried)return '';
+  const head=r.bake==='no'?'Best kept fried':r.bake==='maybe'?'Might work baked':'Try it baked';
+  return `<div class="bake"><b>${head}</b><p>${esc(r.bakeTip||(r.bake==='no'?'This one really needs frying.':'No baking notes yet. Edit the recipe to add yours.'))}</p></div>`}
+function openPart(pid){
+  const r=recipes.get(pid);if(!r)return;
+  $('part').dataset.pid=pid;
+  $('p-name').value=r.title+' sauce';$('p-kind').value='sauce';
+  $('p-ing').innerHTML=(r.ingredients||[]).map((x,i)=>`<label><input type="checkbox" value="${i}"${PREFIX.test(x)?' checked':''}> ${esc(x)}</label>`).join('')||'<p class="hint">No ingredients to pick from.</p>';
+  $('p-steps').innerHTML=(r.steps||[]).map((x,i)=>`<label><input type="checkbox" value="${i}"> ${esc(x)}</label>`).join('')||'<p class="hint">No steps to pick from.</p>';
+  $('p-msg').textContent='';$('view').close();$('part').showModal();$('p-name').focus();
+}
+$('p-kind').addEventListener('change',()=>{const r=recipes.get($('part').dataset.pid);if(r&&/ (sauce|marinade|rub|glaze|dressing|dip|butter|seasoning|salsa|other)$/i.test($('p-name').value))$('p-name').value=r.title+' '+$('p-kind').value});
+async function savePart(pid,p){
+  const parent=recipes.get(pid);if(!parent)return null;
+  const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const data={title:p.name,minutes:0,serves:0,tags:[p.kind],ingredients:p.ingredients.map(x=>x.replace(PREFIX,'')),steps:p.steps,notes:'Pulled out of '+parent.title+'.',source:parent.source||'',from:parent.from||fromOf(parent.source),fav:false,created:Date.now(),color:hash(p.name)%COLORS.length,part:p.kind,partOf:[pid]};
+  await save(id,data);recipes.set(id,data);
+  const np={...recipes.get(pid)};np.parts=[...new Set([...(np.parts||[]),id])];await save(pid,np);recipes.set(pid,np);
+  return id;
+}
+$('p-save').addEventListener('click',async()=>{
+  const pid=$('part').dataset.pid,r=recipes.get(pid);if(!r)return;
+  const name=$('p-name').value.trim();if(!name){$('p-msg').textContent='Give the part a name.';return}
+  const pick=box=>[...$(box).querySelectorAll('input:checked')].map(c=>+c.value);
+  const ingredients=pick('p-ing').map(i=>r.ingredients[i]),steps=pick('p-steps').map(i=>r.steps[i]);
+  if(!ingredients.length){$('p-msg').textContent='Tick at least one ingredient.';return}
+  const b=$('p-save');b.disabled=true;
+  try{const id=await savePart(pid,{name,kind:$('p-kind').value,ingredients,steps});$('part').close();render();openView(id);toast('Saved '+name+' as its own recipe')}
+  catch{$('p-msg').textContent='Couldn\'t save that. Please try again.'}finally{b.disabled=false}
+});
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-open]');if(b){e.preventDefault();openView(b.dataset.open)}});
+function showFoundParts(){$('f-parts').innerHTML=pendingParts.length?`<p class="hint">Claude also found these parts. Ticked ones are saved as their own recipes, linked to this one:</p>`+pendingParts.map((p,i)=>`<label><input type="checkbox" data-pp="${i}" checked> ${esc(p.name)} <span>(${esc(p.kind)})</span></label>`).join(''):''}
+$('f-fried').addEventListener('change',()=>{$('f-cook').hidden=!$('f-fried').checked});
+function renderTry(){
+  const list=[...recipes.entries()].filter(([,r])=>r.totry).sort((a,b)=>(b[1].created||0)-(a[1].created||0));
+  $('try').hidden=!list.length||mode==='loading';
+  $('try-n').textContent=list.length;
+  $('try-list').innerHTML=list.map(([id,r])=>`<article class="tcard"><button type="button" class="tbody" data-open="${esc(id)}"><div class="art" style="background:${COLORS[(r.color||0)%COLORS.length][0]}33">${r.photo?`<img src="${esc(photoUrl(r.photo))}" alt="" loading="lazy">`:plate(r.color||0)}</div><span class="src">${esc(r.from||fromOf(r.source))}</span><h3>${esc(r.title)}</h3>${r.why?`<p class="why">${esc(r.why)}</p>`:''}</button><div class="tacts"><button type="button" class="primary" data-keep="${esc(id)}">Keep</button><button type="button" data-skip="${esc(id)}">Not for me</button></div></article>`).join('');
+}
+$('try-list').addEventListener('click',async e=>{
+  const k=e.target.closest('[data-keep]'),s=e.target.closest('[data-skip]');
+  if(k){const id=k.dataset.keep,r=recipes.get(id);if(!r)return;const n={...r,totry:false,created:Date.now()};delete n.why;recipes.set(id,n);render();toast('Added “'+r.title+'” to your recipes');save(id,n).catch(()=>toast('Couldn\'t save that. Please try again.'))}
+  if(s){const id=s.dataset.skip,r=recipes.get(id);if(!r)return;const n={...r,totry:false,skipped:true};recipes.set(id,n);render();lastDel=null;toast('Skipped “'+r.title+'”. It won\'t be suggested again.');save(id,n).catch(()=>{})}
+});
+addEventListener('claude:export',e=>e.detail.setRows('#grid',visible().map(r=>({Name:r.title,Time:mins(r.minutes),Serves:r.serves||'',Tags:(r.tags||[]).join(', '),Ingredients:(r.ingredients||[]).join('; '),Steps:(r.steps||[]).join(' '),Notes:r.notes||'',Favorite:r.fav?'yes':'',From:r.from||fromOf(r.source),Part:r.part||'',Fried:r.fried?('yes, bake: '+(r.bake||'')):'',BakeTip:r.bakeTip||'',Source:r.source||''}))));
+
+render();
+(async()=>{
+  try{db=await window.claude?.use?.('db')}catch{db=null}
+  try{ai=await window.claude?.use?.('sample')}catch{ai=null}
+  try{assets=await window.claude?.use?.('assets')}catch{assets=null}
+  if(!assets){$('f-photo').closest('label').hidden=true}
+  if(!db){mode='local';render();return}
+  const timer=setTimeout(()=>{if(mode==='loading'){mode='slow';render()}},10000);
+  db.collection('recipes').onSnapshot(snap=>{
+    recipes.clear();for(const d of snap.docs)recipes.set(d.id,{...d.data()});
+    if(!snap.metadata.fromCache){clearTimeout(timer);mode='live'}else if(mode==='loading')mode='live';
+    render();
+    const vid=$('v-body').dataset.id;if($('view').open&&vid){recipes.has(vid)?openView(vid):$('view').close()}
+  },err=>{clearTimeout(timer);mode='error';render()});
+})();
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'))</script>
+</body>
+</html>
