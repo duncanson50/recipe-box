@@ -33,6 +33,24 @@
     if (e.key === KEY) { const snap = snapshot(); listeners.forEach(fn => fn(snap)); }
   });
 
+  // First visit on a device: bring in the recipes saved in the Claude version
+  // (seed/recipes.json). Recipes already on this device are kept as they are,
+  // and this runs only once, so deleted recipes don't come back.
+  const SEED_KEY = 'recipe-box:seeded';
+  const SEED_VERSION = '1';
+  const seeded = (async () => {
+    if (localStorage.getItem(SEED_KEY) === SEED_VERSION) return;
+    try {
+      const res = await fetch('seed/recipes.json', { cache: 'no-cache' });
+      if (!res.ok) return;
+      const seed = await res.json();
+      const all = read();
+      for (const id in seed) if (!(id in all)) all[id] = seed[id];
+      localStorage.setItem(KEY, JSON.stringify(all));
+      localStorage.setItem(SEED_KEY, SEED_VERSION);
+    } catch { /* offline or storage full: try again next visit */ }
+  })();
+
   const db = {
     collection(name) {
       if (name !== 'recipes') throw new Error('Unknown collection ' + name);
@@ -45,7 +63,7 @@
         },
         onSnapshot(onNext) {
           listeners.add(onNext);
-          setTimeout(() => onNext(snapshot()), 0);
+          seeded.then(() => onNext(snapshot()));
           return () => listeners.delete(onNext);
         },
       };

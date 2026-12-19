@@ -1,6 +1,6 @@
 // Lets the app open even with no signal (say, in a kitchen with bad Wi-Fi).
 // It always tries the network first, so updates show up as soon as you're online.
-const CACHE = 'recipe-box-v1';
+const CACHE = 'recipe-box-v2';
 const FILES = ['./', './index.html', './local-store.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
