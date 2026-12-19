@@ -54,6 +54,7 @@ body.drag main{outline:3px dashed var(--top);outline-offset:-8px}
 fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:10px;margin:0}legend{font-weight:600;font-size:14px;padding:0 4px}
 .check{display:flex;gap:8px;align-items:center;font-weight:500}.check input{width:20px;height:20px}
 .picks{display:grid;gap:4px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px}.picks label,#f-parts label{display:flex;gap:8px;align-items:flex-start;font-weight:400}
+.kinds{display:flex;flex-wrap:wrap;gap:4px 14px}.kinds label{font-weight:400;text-transform:capitalize}#f-haveparts .link{margin:0 6px 6px 0}
 .picks input,#f-parts input{width:18px;height:18px;margin-top:3px;flex:none}
 #try{padding-block:18px 6px;background:var(--chip)}
 #try h2{margin:0 0 4px;font:400 clamp(24px,3.5vw,30px)/1.1 "Young Serif",Georgia,serif}
@@ -198,8 +199,14 @@ textarea{resize:vertical;min-height:96px}
         <label for="f-baketip">How to bake it, or why it needs frying<textarea id="f-baketip" rows="2" placeholder="e.g. Spray with oil, bake at 425°F on a rack for 20 minutes"></textarea></label>
       </div>
     </fieldset>
-    <label for="f-part">Is this a reusable part? <span>a sauce, marinade or rub you use in other dishes</span><select id="f-part"><option value="">No, it's a full recipe</option><option>sauce</option><option>marinade</option><option>rub</option><option>glaze</option><option>dressing</option><option>dip</option><option>butter</option><option>seasoning</option><option>salsa</option><option>other</option></select></label>
-    <div id="f-parts"></div>
+    <fieldset><legend>Sauces, marinades and rubs</legend>
+      <p class="hint" style="margin-top:0">Does this recipe have parts you could use with other dishes? Add as many as it has. Each one is saved as its own recipe, linked to this one.</p>
+      <div id="f-haveparts"></div>
+      <div id="f-parts"></div>
+      <button type="button" id="f-addpart">+ Add a sauce, marinade or rub from this recipe</button>
+      <p class="hint" style="margin:14px 0 6px">Or is this whole recipe one of these? Tick all that fit.</p>
+      <div class="kinds" id="f-kinds"><label class="check"><input type="checkbox" value="sauce"> sauce</label><label class="check"><input type="checkbox" value="marinade"> marinade</label><label class="check"><input type="checkbox" value="rub"> rub</label><label class="check"><input type="checkbox" value="glaze"> glaze</label><label class="check"><input type="checkbox" value="dressing"> dressing</label><label class="check"><input type="checkbox" value="dip"> dip</label><label class="check"><input type="checkbox" value="butter"> butter</label><label class="check"><input type="checkbox" value="seasoning"> seasoning</label><label class="check"><input type="checkbox" value="salsa"> salsa</label><label class="check"><input type="checkbox" value="other"> other</label></div>
+    </fieldset>
     <div class="acts"><button class="primary" type="submit" id="f-save">Save recipe</button><button type="button" data-close>Cancel</button></div>
   </form>
 </dialog>
@@ -239,7 +246,7 @@ textarea{resize:vertical;min-height:96px}
     <b>Ingredients for this part</b><div class="picks" id="p-ing"></div>
     <b>Steps for this part <span class="hint">optional</span></b><div class="picks" id="p-steps"></div>
     <p class="hint" id="p-msg" role="status"></p>
-    <div class="acts"><button class="primary" type="button" id="p-save">Save part</button><button type="button" data-close>Cancel</button></div>
+    <div class="acts"><button class="primary" type="button" id="p-save">Save part</button><button type="button" id="p-more">Save and add another</button><button type="button" data-close>Cancel</button></div>
   </div>
 </dialog>
 
@@ -289,7 +296,7 @@ function askParse(text){
   return o;
 }
 function askScore(r,o){
-  const f=[[String(r.title||''),4],[(r.tags||[]).join(' ')+' '+(r.part||'')+(r.fried?' fried':''),3],[(r.ingredients||[]).join(' '),2],[[r.notes,r.bakeTip,r.from,(r.steps||[]).join(' ')].join(' '),1]].map(([x,wt])=>[x.toLowerCase(),wt]);
+  const f=[[String(r.title||''),4],[(r.tags||[]).join(' ')+' '+kindsOf(r).join(' ')+(r.fried?' fried':''),3],[(r.ingredients||[]).join(' '),2],[[r.notes,r.bakeTip,r.from,(r.steps||[]).join(' ')].join(' '),1]].map(([x,wt])=>[x.toLowerCase(),wt]);
   const all=f.map(x=>x[0]).join(' ');
   if(o.maxMin&&!(r.minutes&&r.minutes<=o.maxMin))return -1;
   if(o.minServes&&!(r.serves&&parseInt(r.serves)>=o.minServes))return -1;
@@ -351,7 +358,7 @@ function render(){
     `Showing ${rows.length} of ${nMine} recipe${nMine===1?'':'s'}`+(samples?`. ${samples} are samples to start you off, so edit or delete them freely.`:'.');
   $('status').textContent=msg+(lastAsk&&lastAsk.label.length&&mode!=='loading'?' Looking for: '+lastAsk.label.join(' · ')+'.':'');
   if(mode==='loading'){$('grid').innerHTML='';return}
-  $('grid').innerHTML=rows.length?rows.map(r=>`<button class="card" type="button" data-id="${esc(r.id)}"><div class="art" style="background:${COLORS[(r.color||0)%COLORS.length][0]}33">${r.photo?`<img src="${esc(photoUrl(r.photo))}" alt="" loading="lazy">`:plate(r.color||0)}${r.fav?'<span class="fav" aria-label="Favorite">★</span>':''}</div><div class="body"><span class="src">${esc(r.from||fromOf(r.source))}</span><h3>${esc(r.title)}</h3>${(r.stub||r.part||r.fried)?`<span class="badges">${r.stub?'<span class="stub">Needs details</span>':''}${r.part?`<span class="kind">${esc(cap(r.part))}</span>`:''}${fryBadge(r)}</span>`:''}<div class="meta">${[mins(r.minutes),r.serves?'serves '+esc(r.serves):''].filter(Boolean).join(' · ')}</div><div class="tags">${(r.tags||[]).slice(0,3).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div></div></button>`).join('')
+  $('grid').innerHTML=rows.length?rows.map(r=>`<button class="card" type="button" data-id="${esc(r.id)}"><div class="art" style="background:${COLORS[(r.color||0)%COLORS.length][0]}33">${r.photo?`<img src="${esc(photoUrl(r.photo))}" alt="" loading="lazy">`:plate(r.color||0)}${r.fav?'<span class="fav" aria-label="Favorite">★</span>':''}</div><div class="body"><span class="src">${esc(r.from||fromOf(r.source))}</span><h3>${esc(r.title)}</h3>${(r.stub||r.part||r.fried)?`<span class="badges">${r.stub?'<span class="stub">Needs details</span>':''}${kindBadges(r)}${fryBadge(r)}</span>`:''}<div class="meta">${[mins(r.minutes),r.serves?'serves '+esc(r.serves):''].filter(Boolean).join(' · ')}</div><div class="tags">${(r.tags||[]).slice(0,3).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div></div></button>`).join('')
    :recipes.size?`<div class="empty"><b>No matches</b>Try another word, or clear the tag filters.</div>`:`<div class="empty"><b>Your recipe box is empty</b>Add your first recipe with the yellow button above.</div>`;
 }
 
@@ -362,14 +369,14 @@ function openView(id){
   if(r.photo){const im=document.createElement('img');im.className='vphoto';im.alt=r.title;im.src=photoUrl(r.photo);$('view').prepend(im)}
   const src=/^https:\/\//i.test(r.source||'')?`<h4>Source</h4><a href="${esc(r.source)}" target="_blank" rel="noopener">${esc(r.source)}</a>`:'';
   $('v-body').innerHTML=`<span class="src">From ${esc(r.from||fromOf(r.source))}</span>${r.stub?' <span class="stub">Needs details</span>':''}<div class="meta">${[mins(r.minutes),r.serves?'Serves '+esc(r.serves):''].filter(Boolean).join(' · ')}</div>
-  <div class="tags" style="margin-top:8px">${r.part?`<span class="kind">${esc(cap(r.part))}</span>`:''}${(r.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+  <div class="tags" style="margin-top:8px">${kindBadges(r)}${(r.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
   ${bakeBox(r)}
   ${linkBtns(r.parts||[])?`<h4>Sauces, marinades and rubs in this recipe</h4><div>${linkBtns(r.parts||[])}</div>`:''}
   ${linkBtns(r.partOf||[])?`<h4>Used in</h4><div>${linkBtns(r.partOf||[])}</div>`:''}
   ${(r.ingredients||[]).length?`<h4>Ingredients</h4><ul>${r.ingredients.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
   ${(r.steps||[]).length?`<h4>Steps</h4><ol>${r.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
   ${r.notes?`<h4>Notes</h4><p style="margin:0">${esc(r.notes)}</p>`:''}${src}
-  <div class="acts">${r.stub?'<button type="button" class="primary" data-act="fill">Fill in with Import</button>':''}<button type="button" data-act="fav">${r.fav?'★ Unfavorite':'☆ Favorite'}</button><button type="button" data-act="edit">Edit</button>${!r.part&&(r.ingredients||[]).length?'<button type="button" data-act="part">Pull out a part</button>':''}<button type="button" class="danger" data-act="del">Delete</button></div>`;
+  <div class="acts">${r.stub?'<button type="button" class="primary" data-act="fill">Fill in with Import</button>':''}<button type="button" data-act="fav">${r.fav?'★ Unfavorite':'☆ Favorite'}</button><button type="button" data-act="edit">Edit</button>${(r.ingredients||[]).length?'<button type="button" data-act="part">Add a sauce, marinade or rub</button>':''}<button type="button" class="danger" data-act="del">Delete</button></div>`;
   $('v-body').dataset.id=id;
   if(!$('view').open)$('view').showModal();
 }
@@ -380,7 +387,8 @@ function openEdit(id,pre){
   $('f-title').value=r.title||'';$('f-min').value=r.minutes||'';$('f-serves').value=r.serves||'';
   $('f-tags').value=(r.tags||[]).join(', ');$('f-ing').value=(r.ingredients||[]).join('\n');
   $('f-steps').value=(r.steps||[]).join('\n');$('f-notes').value=r.notes||'';$('f-src').value=r.source||'';
-  $('f-fried').checked=!!r.fried;$('f-cook').hidden=!r.fried;$('f-bake').value=r.bake||'yes';$('f-baketip').value=r.bakeTip||'';$('f-part').value=r.part||'';
+  $('f-fried').checked=!!r.fried;$('f-cook').hidden=!r.fried;$('f-bake').value=r.bake||'yes';$('f-baketip').value=r.bakeTip||'';for(const c of $('f-kinds').querySelectorAll('input'))c.checked=kindsOf(r).includes(c.value);
+  $('f-haveparts').innerHTML=id&&linkBtns(recipes.get(id)?.parts||[])?'<p class="hint" style="margin:0 0 6px">Already saved from this recipe:</p>'+linkBtns(recipes.get(id).parts):'';
   pendingParts=Array.isArray(pre?.parts)?pre.parts:[];showFoundParts();
   pendingPhoto=(pre&&pre.photoFile)||null;dropPhoto=false;pendingWebPhoto=pre&&/^https?:\/\//.test(pre.photo||'')?pre.photo:null;$('f-photo').value='';showPhotoPrev(pendingPhoto?URL.createObjectURL(pendingPhoto):r.photo?photoUrl(r.photo):'');
   const fi=(pre&&pre.found)||'';$('f-found').hidden=!fi;$('f-found').textContent=fi;
@@ -438,7 +446,7 @@ $('f').addEventListener('submit',async e=>{e.preventDefault();
   if(old?.stub&&!data.ingredients.length&&!data.steps.length)data.stub=true;
   if(old?.sample)data.sample=true;
   if(old?.parts)data.parts=old.parts;if(old?.partOf)data.partOf=old.partOf;
-  if($('f-part').value)data.part=$('f-part').value;
+  {const ks=[...$('f-kinds').querySelectorAll('input:checked')].map(c=>c.value);if(ks.length){data.part=ks[0];data.kinds=ks}}
   if($('f-fried').checked){data.fried=true;data.bake=$('f-bake').value;data.bakeTip=$('f-baketip').value.trim()}
   const keepParts=pendingParts.filter((p,i)=>$('f-parts').querySelector(`[data-pp="${i}"]`)?.checked);
   $('f-save').disabled=true;
@@ -658,20 +666,27 @@ const KINDS=['sauce','marinade','rub','glaze','dressing','dip','butter','seasoni
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
 const PREFIX=/^([A-Za-z][A-Za-z ]{1,24}):\s+/;
 let pendingParts=[];
+const kindsOf=r=>Array.isArray(r.kinds)&&r.kinds.length?r.kinds:r.part?[r.part]:[];
+const kindBadges=r=>kindsOf(r).map(k=>`<span class="kind">${esc(cap(k))}</span>`).join('');
 function fryBadge(r){if(!r.fried)return '';const t=r.bake==='yes'?'Fried · bake it':r.bake==='maybe'?'Fried · maybe bake':r.bake==='no'?'Fried · keep fried':'Fried';return `<span class="fry">${t}</span>`}
 function linkBtns(ids){return ids.filter(i=>recipes.has(i)).map(i=>`<button type="button" class="link" data-open="${esc(i)}">${esc(recipes.get(i).title)}</button>`).join('')}
 function bakeBox(r){if(!r.fried)return '';
   const head=r.bake==='no'?'Best kept fried':r.bake==='maybe'?'Might work baked':'Try it baked';
   return `<div class="bake"><b>${head}</b><p>${esc(r.bakeTip||(r.bake==='no'?'This one really needs frying.':'No baking notes yet. Edit the recipe to add yours.'))}</p></div>`}
-function openPart(pid){
-  const r=recipes.get(pid);if(!r)return;
-  $('part').dataset.pid=pid;
+let partSrc=null;
+function partSource(){const pid=$('part').dataset.pid;if(pid)return recipes.get(pid);return {title:$('f-title').value.trim()||'This recipe',ingredients:list($('f-ing').value),steps:list($('f-steps').value)}}
+function openPart(pid,fromEdit){
+  $('part').dataset.pid=pid||'';
+  const r=partSource();if(!r)return;
+  if(fromEdit&&!r.ingredients.length){toast('Add the ingredients first, then pick which ones go in the sauce, marinade or rub.');return}
+  partSrc=r;
   $('p-name').value=r.title+' sauce';$('p-kind').value='sauce';
   $('p-ing').innerHTML=(r.ingredients||[]).map((x,i)=>`<label><input type="checkbox" value="${i}"${PREFIX.test(x)?' checked':''}> ${esc(x)}</label>`).join('')||'<p class="hint">No ingredients to pick from.</p>';
   $('p-steps').innerHTML=(r.steps||[]).map((x,i)=>`<label><input type="checkbox" value="${i}"> ${esc(x)}</label>`).join('')||'<p class="hint">No steps to pick from.</p>';
   $('p-msg').textContent='';$('view').close();$('part').showModal();$('p-name').focus();
+  $('p-more').hidden=!!fromEdit;
 }
-$('p-kind').addEventListener('change',()=>{const r=recipes.get($('part').dataset.pid);if(r&&/ (sauce|marinade|rub|glaze|dressing|dip|butter|seasoning|salsa|other)$/i.test($('p-name').value))$('p-name').value=r.title+' '+$('p-kind').value});
+$('p-kind').addEventListener('change',()=>{const r=partSrc;if(r&&KINDS.some(k=>$('p-name').value===r.title+' '+k))$('p-name').value=r.title+' '+$('p-kind').value});
 async function savePart(pid,p){
   const parent=recipes.get(pid);if(!parent)return null;
   const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -680,18 +695,23 @@ async function savePart(pid,p){
   const np={...recipes.get(pid)};np.parts=[...new Set([...(np.parts||[]),id])];await save(pid,np);recipes.set(pid,np);
   return id;
 }
-$('p-save').addEventListener('click',async()=>{
-  const pid=$('part').dataset.pid,r=recipes.get(pid);if(!r)return;
+async function savePartDialog(again){
+  const pid=$('part').dataset.pid,r=partSrc;if(!r)return;
   const name=$('p-name').value.trim();if(!name){$('p-msg').textContent='Give the part a name.';return}
   const pick=box=>[...$(box).querySelectorAll('input:checked')].map(c=>+c.value);
   const ingredients=pick('p-ing').map(i=>r.ingredients[i]),steps=pick('p-steps').map(i=>r.steps[i]);
   if(!ingredients.length){$('p-msg').textContent='Tick at least one ingredient.';return}
-  const b=$('p-save');b.disabled=true;
-  try{const id=await savePart(pid,{name,kind:$('p-kind').value,ingredients,steps});$('part').close();render();openView(id);toast('Saved '+name+' as its own recipe')}
-  catch{$('p-msg').textContent='Couldn\'t save that. Please try again.'}finally{b.disabled=false}
-});
+  const part={name,kind:$('p-kind').value,ingredients,steps};
+  if(!pid){pendingParts.push(part);showFoundParts();$('part').close();toast('Added '+name+'. It saves when you save the recipe.');return}
+  const b=$('p-save');b.disabled=$('p-more').disabled=true;
+  try{const id=await savePart(pid,part);render();toast('Saved '+name+' as its own recipe');
+    if(again){openPart(pid);$('p-msg').textContent='Saved '+name+'. Pick the ingredients for the next one.'}else{$('part').close();openView(pid)}}
+  catch{$('p-msg').textContent='Couldn\'t save that. Please try again.'}finally{b.disabled=$('p-more').disabled=false}
+}
+$('p-save').addEventListener('click',()=>savePartDialog(false));$('p-more').addEventListener('click',()=>savePartDialog(true));
+$('f-addpart').addEventListener('click',()=>openPart(null,true));
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-open]');if(b){e.preventDefault();openView(b.dataset.open)}});
-function showFoundParts(){$('f-parts').innerHTML=pendingParts.length?`<p class="hint">Claude also found these parts. Ticked ones are saved as their own recipes, linked to this one:</p>`+pendingParts.map((p,i)=>`<label><input type="checkbox" data-pp="${i}" checked> ${esc(p.name)} <span>(${esc(p.kind)})</span></label>`).join(''):''}
+function showFoundParts(){$('f-parts').innerHTML=pendingParts.length?`<p class="hint" style="margin:0 0 6px">Saved as their own recipes when you save this one (untick to skip):</p>`+pendingParts.map((p,i)=>`<label><input type="checkbox" data-pp="${i}" checked> ${esc(p.name)} <span>(${esc(p.kind)})</span></label>`).join(''):''}
 $('f-fried').addEventListener('change',()=>{$('f-cook').hidden=!$('f-fried').checked});
 function renderTry(){
   const list=[...recipes.entries()].filter(([,r])=>r.totry).sort((a,b)=>(b[1].created||0)-(a[1].created||0));
