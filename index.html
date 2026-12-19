@@ -379,7 +379,7 @@ function openEdit(id,pre){
   $('f-steps').value=(r.steps||[]).join('\n');$('f-notes').value=r.notes||'';$('f-src').value=r.source||'';
   $('f-fried').checked=!!r.fried;$('f-cook').hidden=!r.fried;$('f-bake').value=r.bake||'yes';$('f-baketip').value=r.bakeTip||'';$('f-part').value=r.part||'';
   pendingParts=Array.isArray(pre?.parts)?pre.parts:[];showFoundParts();
-  pendingPhoto=(pre&&pre.photoFile)||null;dropPhoto=false;$('f-photo').value='';showPhotoPrev(pendingPhoto?URL.createObjectURL(pendingPhoto):r.photo?photoUrl(r.photo):'');
+  pendingPhoto=(pre&&pre.photoFile)||null;dropPhoto=false;pendingWebPhoto=pre&&/^https?:\/\//.test(pre.photo||'')?pre.photo:null;$('f-photo').value='';showPhotoPrev(pendingPhoto?URL.createObjectURL(pendingPhoto):r.photo?photoUrl(r.photo):'');
   renderSugg();$('view').close();$('import').close();$('edit').showModal();$('f-title').focus();
 }
 function renderSugg(){const have=tagList($('f-tags').value);$('sugg').innerHTML=allTags().map(([t])=>t).filter(t=>!have.includes(t)).slice(0,14).map(t=>`<button type="button" data-t="${esc(t)}">+ ${esc(t)}</button>`).join('')}
@@ -426,6 +426,7 @@ $('f').addEventListener('submit',async e=>{e.preventDefault();
   const data={title,minutes:+$('f-min').value||0,serves:+$('f-serves').value||0,tags:tagList($('f-tags').value),ingredients:list($('f-ing').value),steps:list($('f-steps').value),notes:$('f-notes').value.trim(),source:$('f-src').value.trim(),fav:!!old?.fav,created:old?.created||Date.now(),color:old?.color??hash(title)%COLORS.length};
   data.from=fromOf(data.source);
   if(old?.photo&&!dropPhoto)data.photo=old.photo;
+  if(pendingWebPhoto&&!dropPhoto&&!pendingPhoto)data.photo=pendingWebPhoto;
   if(old?.stub&&!data.ingredients.length&&!data.steps.length)data.stub=true;
   if(old?.sample)data.sample=true;
   if(old?.parts)data.parts=old.parts;if(old?.partOf)data.partOf=old.partOf;
@@ -444,13 +445,13 @@ function setTab(many){$('tab-one').setAttribute('aria-selected',!many);$('tab-ma
 $('tab-one').addEventListener('click',()=>setTab(false));$('tab-many').addEventListener('click',()=>setTab(true));
 function openImport(forId,pre){importFor=forId||null;const r=forId?recipes.get(forId):null;$('i-url').value=pre?.url||r?.source||'';$('i-text').value=pre?.text||'';$('i-img').value='';shots=(pre?.files||[]).slice(0,4);showShots();$('i-msg').textContent=ai?'':'Paste the caption or recipe text and the app will sort it into ingredients and steps for you to check.';setTab(false);$('view').close();$('import').showModal()}
 $('imp').addEventListener('click',()=>openImport());
-let pendingPhoto=null,dropPhoto=false;
+let pendingPhoto=null,dropPhoto=false,pendingWebPhoto=null;
 const shrink=f=>new Promise((res)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>res(b||f),'image/jpeg',.85);URL.revokeObjectURL(im.src)};im.onerror=()=>res(f);im.src=URL.createObjectURL(f)});
 function showPhotoPrev(src){$('f-prev').innerHTML='';if(!src){$('f-rm').hidden=true;return}const im=document.createElement('img');im.alt='Recipe photo';im.src=src;$('f-prev').append(im);$('f-rm').hidden=false}
 $('f-photo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;pendingPhoto=f;dropPhoto=false;showPhotoPrev(URL.createObjectURL(f))});
 $('f-rm').addEventListener('click',()=>{pendingPhoto=null;dropPhoto=true;$('f-photo').value='';showPhotoPrev('')});
 async function uploadPhoto(){if(!pendingPhoto)return null;if(!assets)throw {code:'no_assets'};const b=await shrink(pendingPhoto);const r=await assets.upload(b);return r.id}
-const photoUrl=id=>String(id).startsWith('photos/')?id:'/_blob/'+encodeURIComponent(id);
+const photoUrl=id=>/^(photos\/|https?:\/\/)/.test(String(id))?id:'/_blob/'+encodeURIComponent(id);
 function handleIncoming(text,files){
   const imgs=[...(files||[])].filter(f=>/^image\//.test(f.type));
   text=String(text||'').trim();
@@ -477,7 +478,7 @@ const QTY=new RegExp('^(?:(?:\\d+(?:[.,/]\\d+)?|['+FRAC+'])(?:\\s*(?:-|to|–)\\
 const HEAD_ING=/^(?:ingredients?|you(?:'ll| will)? need|what you(?:'ll)? need|shopping list|for the [\p{L} ]+)\s*:?\s*$/iu;
 const HEAD_STEP=/^(?:instructions?|directions?|method|steps?|how to(?: make(?: it)?)?|preparation|prep|to make)\s*:?\s*$/i;
 const HEAD_NOTE=/^(?:notes?|tips?|chef'?s? notes?|storage)\s*:?\s*$/i;
-const COOK_TAGS=[['grill','grill|grilled|grilling'],['smoker','smoker|smoked|traeger|pellet'],['oven','oven|bake|baked|roast|roasted|broil'],['air fryer','air ?fryer'],['slow cooker','slow cooker|crock ?pot'],['instant pot','instant pot|pressure cook'],['stovetop','skillet|saute|sauté|stovetop|pan-?fry'],['quick','\\b(?:15|20|30)[- ]?min']];
+const COOK_TAGS=[['grill','grill|grilled|grilling'],['smoker','smoker|smoked|traeger|pellet'],['oven','oven|bake|baked|roast|roasted|broil'],['air fryer','air ?fryer'],['slow cooker','slow cooker|crock ?pot'],['instant pot','instant pot|pressure cook'],['stovetop','skillet|saute|sauté|stovetop|pan-?fry']];
 const IMPER=/^(?:add|bake|beat|blend|boil|bring|brown|brush|chop|combine|cook|cover|crack|cut|dice|drain|drizzle|flip|fold|fry|garnish|grate|grill|heat|let|marinate|melt|mix|place|pour|preheat|press|reduce|remove|rest|roast|roll|season|sear|serve|set|simmer|slice|smash|spread|sprinkle|stir|strain|toss|top|transfer|turn|whisk|wrap)\b/i;
 const titleFrom=x=>{let t=String(x).split(/(?<=[.!?])\s/)[0].replace(/\s+(?:are|is|was|were|=|—|-)\s.*$/i,'').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F!.:]+/gu,'').trim();if(t.length>70)t=t.slice(0,70).replace(/\s\S*$/,'');return t?t[0].toUpperCase()+t.slice(1):''};
 function parseCaption(text,url){
@@ -522,6 +523,7 @@ function parseCaption(text,url){
   for(const t of known)if(new RegExp('\\b'+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'s?\\b').test(tagHay))out.tags.push(t);
   for(const [t,re] of COOK_TAGS)if(new RegExp(re,'i').test(hay)&&!out.tags.includes(t))out.tags.push(t);
   for(const h of tags)if(known.includes(h)&&!out.tags.includes(h))out.tags.push(h);
+  if(out.minutes&&out.minutes<=30&&known.includes('quick')&&!out.tags.includes('quick'))out.tags.push('quick');
   out.tags=out.tags.slice(0,6);
   if(/\bfried\b|deep[- ]fr/i.test(out.title))out.fried=true;
   return out;
@@ -530,6 +532,17 @@ const linesOf=s=>Array.isArray(s)?s.map(x=>String(x).trim()).filter(Boolean):lis
 $('i-go').addEventListener('click',async()=>{
   const url=$('i-url').value.trim(),text=$('i-text').value.trim();
   if(url&&!importFor&&dupOf(url)){$('i-msg').textContent='You already saved this link as “'+dupOf(url).title+'”.';return}
+  if(!ai&&url&&window.recipeBoxCloud&&!shots.length&&!/instagram\.com|tiktok\.com|facebook\.com|fb\.watch|pinterest\.|pin\.it|youtube\.com|youtu\.be|threads\.net|x\.com|twitter\.com/i.test(url)){
+    const b=$('i-go');b.disabled=true;$('i-msg').textContent='Getting the recipe from that website…';
+    let web=null;try{web=await window.recipeBoxCloud.fetchRecipe(url)}catch{}
+    b.disabled=false;
+    if(web){
+      const g=parseCaption([web.title,...web.ingredients,...web.steps,(web.keywords||[]).map(k=>'#'+k.replace(/\s+/g,'')).join(' ')].join('\n'),url);
+      const o=importFor?recipes.get(importFor)||{}:{};
+      openEdit(importFor,{source:url,title:web.title||o.title||g.title,ingredients:web.ingredients,steps:web.steps,minutes:web.minutes||0,serves:web.serves||'',tags:[...new Set([...(o.tags||[]),...g.tags])],notes:[web.description,text].filter(Boolean).join('\n\n'),photo:web.image||'',stub:false,fried:g.fried});
+      $('i-msg').textContent='';return}
+    $('i-msg').textContent=text?'That website didn\'t share its recipe, so the pasted text was used instead.':'That website didn\'t share its recipe. Paste the ingredients and steps from the page instead.';
+    if(!text)return}
   if(!text&&!shots.length){if(!url){$('i-msg').textContent='Paste a link, some recipe text or a screenshot first.';return}
     $('i-msg').textContent='';openEdit(importFor,{title:recipes.get(importFor)?.title||slugTitle(url),source:url});return}
   if(!ai){const g=parseCaption(text,url);if(importFor){const o=recipes.get(importFor)||{};g.title=g.title||o.title;g.tags=[...new Set([...(o.tags||[]),...g.tags])];g.stub=false}openEdit(importFor,{photoFile:shots[0],...g});return}

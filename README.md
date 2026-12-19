@@ -21,6 +21,7 @@ To set up the database, paste `supabase/setup.sql` into Supabase's SQL Editor an
 | `store.js` | Sign-in and syncing with the shared recipe box |
 | `vendor/supabase.js` | Supabase's own code for talking to the database (v2.120.1) |
 | `supabase/setup.sql` | One-time database setup |
+| `supabase/functions/fetch-recipe/` | Helper that reads full recipes from website links (deployed in Supabase under Edge Functions) |
 | `manifest.webmanifest`, `icons/` | Name and icon for the phone home screen |
 | `sw.js` | Lets the app open with no internet connection |
 | `seed/recipes.json`, `photos/` | Recipes brought over from the Claude version, loaded once on each device |

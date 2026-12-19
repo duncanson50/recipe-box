@@ -282,6 +282,17 @@
     });
   }
 
+  // Reads a recipe from a website link through the fetch-recipe helper in Supabase.
+  if (cloud) {
+    window.recipeBoxCloud = {
+      async fetchRecipe(url) {
+        const { data, error } = await cloud.functions.invoke('fetch-recipe', { body: { url } });
+        if (error || !data || !data.recipe) return null;
+        return data.recipe;
+      },
+    };
+  }
+
   const store = cloud ? cloudDb() : localDb();
   let startedOnce = null;
   const db = {
