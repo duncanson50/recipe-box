@@ -9,14 +9,18 @@ All my saved recipes in one place: search, sort, tag, and get ideas for what to 
 
 ## Where recipes are saved
 
-For now, recipes are saved on the device you add them on. A shared online database (Supabase) is the next step, so the same recipes show up on your phone and computer.
+Recipes live in one shared recipe box in Supabase, so they sync across every phone and computer that signs in. Only emails on the member list (the `members` table) can open it. A copy stays on each device so the app opens without a signal.
+
+To set up the database, paste `supabase/setup.sql` into Supabase's SQL Editor and run it, with the real emails in the member list at the bottom. To add someone later, add their email to the `members` table in Supabase's Table Editor.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
 | `index.html` | The app itself |
-| `local-store.js` | Saves recipes on this device |
+| `store.js` | Sign-in and syncing with the shared recipe box |
+| `vendor/supabase.js` | Supabase's own code for talking to the database (v2.120.1) |
+| `supabase/setup.sql` | One-time database setup |
 | `manifest.webmanifest`, `icons/` | Name and icon for the phone home screen |
 | `sw.js` | Lets the app open with no internet connection |
 | `seed/recipes.json`, `photos/` | Recipes brought over from the Claude version, loaded once on each device |

@@ -1,7 +1,7 @@
 // Lets the app open even with no signal (say, in a kitchen with bad Wi-Fi).
 // It always tries the network first, so updates show up as soon as you're online.
-const CACHE = 'recipe-box-v3';
-const FILES = ['./', './index.html', './local-store.js', './manifest.webmanifest',
+const CACHE = 'recipe-box-v4';
+const FILES = ['./', './index.html', './store.js', './vendor/supabase.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
