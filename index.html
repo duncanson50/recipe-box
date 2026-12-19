@@ -38,7 +38,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .vphoto{display:block;width:100%;max-height:320px;object-fit:cover}
 .prev img{max-height:140px;border-radius:10px;display:block}
-.tip{font-size:14px;opacity:.85;margin:12px 0 0}
+.tip{font-size:14px;opacity:.95;margin:12px 0 0}
+label[hidden]{display:none}
+.pastebtn{justify-self:start;min-height:40px;border-radius:999px;background:var(--chip)}
+.asks{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.asks button{min-height:32px;padding:0 12px;border-radius:999px;background:#fff8f222;color:var(--topink);border:1px solid #fff8f266;font-weight:500;font-size:14px}
 body.drag main{outline:3px dashed var(--top);outline-offset:-8px}
 .kind{font-size:13px;background:var(--plum);color:var(--bg);border-radius:999px;padding:2px 10px;font-weight:600}
 .fry{font-size:13px;border:1.5px solid var(--top);color:var(--top);border-radius:999px;padding:1px 9px;font-weight:600}
@@ -59,8 +63,20 @@ fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 12px;displ
 .why{margin:0;font-size:14px;color:var(--mute)}
 .tacts{display:flex;gap:8px;padding:8px 12px 12px;margin-top:auto}.tacts button{flex:1;min-height:40px;height:auto;padding:0 10px}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs img{height:64px;border-radius:8px}
-#sort,#from{height:48px;border-radius:12px;border:0;padding:0 12px;background:#fff8f2;color:#22160f}
-.chips{display:flex;gap:8px;flex-wrap:wrap;padding-block:16px 6px}
+#sort,#from{height:48px;border-radius:12px;border:1px solid var(--line);padding:0 12px;background:var(--card);color:var(--ink)}
+.chips{display:grid;gap:14px;padding-block:14px 4px}
+.fgroup{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fh{width:100%;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.frow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:16px}
+.ftog{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:var(--chip);border:1px solid var(--line)}
+.ftog .caret{transition:rotate .15s}.ftog[aria-expanded=true] .caret{rotate:180deg}
+.fcount{background:var(--top);color:#fff;border-radius:999px;font-size:13px;min-width:22px;height:22px;line-height:22px;padding:0 7px;text-align:center}
+.fcount[hidden]{display:none}
+.fclear{background:none;border:0;min-height:38px;padding:0 6px;color:var(--mute);text-decoration:underline;font-weight:500}
+.fpanel{padding:12px 0 4px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.fpanel[hidden]{display:none}
+.fsel{display:flex;gap:10px;flex-wrap:wrap}.fsel select{flex:1 1 200px}
+.more{min-height:38px;padding:0 12px;border-radius:999px;background:none;border:1px dashed var(--line);font-weight:500;color:var(--mute)}
 .chip{min-height:38px;padding:0 14px;border-radius:999px;background:var(--chip);border:1px solid transparent;font-weight:500}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .chip small{opacity:.65;margin-left:4px;font-size:13px}
@@ -115,20 +131,12 @@ textarea{resize:vertical;min-height:96px}
   <div class="bar">
     <div class="search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input id="q" type="search" placeholder="Search by name, ingredient or tag" aria-label="Search recipes" autocomplete="off">
+      <input id="q" type="search" placeholder="Search or ask: quick chicken dinner, no oven" aria-label="Search recipes" autocomplete="off">
     </div>
-    <select id="from" aria-label="Where it came from"><option value="">From anywhere</option></select>
-    <select id="sort" aria-label="Sort recipes">
-      <option value="new">Newest first</option>
-      <option value="az">A to Z</option>
-      <option value="quick">Quickest first</option>
-      <option value="few">Fewest ingredients</option>
-      <option value="fav">Favorites first</option>
-    </select>
     <button id="imp" class="primary" type="button">Import</button>
     <button id="add" class="ghost" type="button">+ Add by hand</button>
   </div>
-  <p class="tip">Tip: paste a link or drop a screenshot anywhere on this page to import it.</p>
+  <p class="tip asks">Try: <button type="button" data-ask="quick chicken dinner">quick chicken dinner</button> <button type="button" data-ask="something cozy">something cozy</button> <button type="button" data-ask="appetizer for a crowd, no pork">appetizer for a crowd, no pork</button> <button type="button" data-ask="spicy under 45 minutes">spicy under 45 minutes</button></p>
 </div></header>
 
 <section id="try" class="band" hidden aria-labelledby="try-h"><div class="wrap">
@@ -138,7 +146,23 @@ textarea{resize:vertical;min-height:96px}
 </div></section>
 
 <main class="band"><div class="wrap">
-  <div class="chips" id="chips" role="group" aria-label="Filter by tag"></div>
+  <div class="frow">
+    <button id="ftog" class="ftog" type="button" aria-expanded="false" aria-controls="fpanel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter &amp; sort <span id="fcount" class="fcount" hidden></span><svg class="caret" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button id="fclear" class="fclear" type="button" hidden>Clear filters</button>
+  </div>
+  <div id="fpanel" class="fpanel" hidden>
+    <div class="fsel">
+      <select id="from" aria-label="Where it came from"><option value="">From anywhere</option></select>
+      <select id="sort" aria-label="Sort recipes">
+      <option value="new">Newest first</option>
+      <option value="az">A to Z</option>
+      <option value="quick">Quickest first</option>
+      <option value="few">Fewest ingredients</option>
+      <option value="fav">Favorites first</option>
+      </select>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filter recipes"></div>
+  </div>
   <p class="note" id="status">Loading your recipes…</p>
   <div id="grid" aria-live="polite"></div>
 </div></main>
@@ -184,9 +208,10 @@ textarea{resize:vertical;min-height:96px}
     <button type="button" role="tab" id="tab-many" aria-selected="false">Many links at once</button>
   </div>
   <div class="pane" id="pane-one">
-    <p class="hint">Paste the link to an Instagram, TikTok, Pinterest, YouTube or Facebook post, a Food Network page or any recipe site. Then paste the recipe text (the caption or the page's ingredients and steps), or add screenshots, and Claude will fill in the recipe for you to check.</p>
+    <p class="hint">Paste the link to an Instagram, TikTok, Pinterest, YouTube or Facebook post, a Food Network page or any recipe site. Then paste the recipe text (the caption or the page's ingredients and steps), or add screenshots, and the recipe is filled in for you to check.</p>
     <label for="i-url">Link<input id="i-url" type="url" placeholder="https://www.foodnetwork.com/recipes/…"></label>
     <label for="i-text">Recipe text <span>caption, description or copied page text</span><textarea id="i-text" rows="6" placeholder="Paste the caption or the ingredients and steps here"></textarea></label>
+    <button type="button" id="i-paste" class="pastebtn">Paste copied caption</button>
     <label for="i-img">Screenshots <span>optional, handy for video posts</span><input id="i-img" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
     <div class="thumbs" id="i-thumbs"></div>
     <p class="hint" id="i-msg" role="status"></p>
@@ -231,6 +256,49 @@ const SITES=[['instagram.com','Instagram'],['tiktok.com','TikTok'],['pinterest.'
 const fromOf=u=>{let h='';try{h=new URL(u).hostname.replace(/^www\./,'')}catch{return u?'Other':'My own'}const m=SITES.find(([k])=>h===k||h.endsWith('.'+k)||(k.endsWith('.')&&h.includes(k)));return m?m[1]:h};
 const slugTitle=u=>{try{const seg=new URL(u).pathname.split('/').filter(x=>x&&!/^\d+$/.test(x)&&!/^(p|reel|reels|video|recipes?|pin|watch|shorts)$/i.test(x)).pop()||'';const t=decodeURIComponent(seg).replace(/\.[a-z]+$/,'').replace(/[-_]+/g,' ').replace(/\b(?=[a-z0-9]*\d)[a-z0-9]{6,}\b/gi,'').replace(/\s+/g,' ').replace(/ recipe$/i,'').trim();return t.length>3&&/[a-z]{3}/i.test(t)?t[0].toUpperCase()+t.slice(1):''}catch{return ''}};
 const tagsOn=new Set();
+// "Ask" search: understands plain requests like "quick chicken dinner, no oven"
+// or "something cozy for 8" without any AI service, by matching words to
+// recipe names, tags and ingredients and ranking the best fits first.
+const STOP=new Set('i we me us my our you a an the some any something anything for to of in on at by and or with using use make cook cooking tonight today tomorrow that this is are be can could should would want wanna need like love looking look find give show me please what whats which recipe recipes dish dishes meal meals idea ideas food eat good nice great kind sort maybe have got made thing things style type kinds'.split(' '));
+const SYN={cozy:['soup','stew','chili','casserole','braise','comfort','pot pie','mac'],comfort:['soup','stew','chili','casserole','mac','braise'],spicy:['spicy','jalapeño','jalapeno','chile','chili','cayenne','sriracha','hot','chipotle'],healthy:['salad','grilled','vegetable','veggie','lean'],light:['salad','grilled','vegetable','fish'],sweet:['dessert','cake','cookie','sugar','sweet'],dessert:['dessert','cake','cookie','pie','sweet'],breakfast:['breakfast','egg','pancake','waffle','bacon'],brunch:['breakfast','egg','brunch'],party:['appetizer','dip','wing','slider','party'],crowd:['appetizer','dip','wing','slider','party'],game:['appetizer','dip','wing','slider'],snack:['appetizer','dip','snack'],baked:['oven','bake','baked','roast'],bake:['oven','bake','baked','roast'],roast:['oven','roast','roasted'],grilled:['grill','grilled','bbq','smoke'],bbq:['bbq','grill','smoke','barbecue'],smoked:['smoke','smoker','bbq'],poultry:['chicken','turkey'],seafood:['shrimp','fish','salmon','crab','seafood'],pasta:['pasta','noodle','spaghetti','penne','macaroni'],soup:['soup','stew','chowder','chili'],veggie:['vegetarian','vegetable','veggie'],side:['side','salad','potato','vegetable']};
+const MEATS=['chicken','beef','pork','bacon','sausage','ham','turkey','shrimp','fish','salmon','steak','brisket','meat','lamb','chorizo','crab','tuna','prosciutto','pepperoni'];
+const stem=w=>w.length>4&&w.endsWith('ies')?w.slice(0,-3)+'y':w.length>3&&w.endsWith('es')&&/(ch|sh|x|s|o)es$/.test(w)?w.slice(0,-2):w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w;
+function askParse(text){
+  let t=' '+String(text||'').toLowerCase().replace(/[^\p{L}\p{N}\s'-]/gu,' ')+' ';
+  const o={terms:[],excl:[],maxMin:0,minServes:0,fav:false,label:[]};
+  t=t.replace(/\b(?:under|less than|within|in|max|at most|no more than)\s+(\d+)\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes)?\b/g,(m,n,u)=>{o.maxMin=/^h/.test(u||'')?n*60:+n;return ' '});
+  t=t.replace(/\b(?:an?|one|1)\s+(?:hour|hr)\b(?:\s+or\s+less)?/g,m=>{if(/under|less|within/.test(t))o.maxMin=60;return ' '});
+  t=t.replace(/\b(?:for|feeds|serves|serving)\s+(\d+)(?:\s+(?:people|persons|guests|of us))?\b/g,(m,n)=>{o.minServes=+n;return ' '});
+  t=t.replace(/\b(?:no|without|not|minus|skip|avoid)\s+(?:the\s+|any\s+|a\s+)?([\p{L}-]+)/gu,(m,w)=>{if(w==='meat'){o.excl.push(...MEATS);o.label.push('no meat')}else{o.excl.push(stem(w));o.label.push('no '+w)}return ' '});
+  if(/\b(vegetarian|meatless|veggie)\b/.test(t)&&!o.label.includes('no meat')){o.excl.push(...MEATS);o.label.push('no meat');t=t.replace(/\b(vegetarian|meatless)\b/g,' ')}
+  if(/\b(quick|fast|speedy|weeknight|hurry|rushed)\b/.test(t)&&!o.maxMin)o.maxMin=30;
+  if(/\b(easy|simple)\b/.test(t)&&!o.maxMin)o.maxMin=45;
+  t=t.replace(/\b(quick|quickly|fast|speedy|weeknight|hurry|rushed|easy|simple|dinner|lunch|supper|tonight|minutes?|mins?)\b/g,' ');
+  if(/\b(favorites?|faves?|favourites?)\b/.test(t)){o.fav=true;o.label.push('favorites');t=t.replace(/\b(favorites?|faves?|favourites?|our|my)\b/g,' ')}
+  for(const raw of t.split(/\s+/)){
+    if(!raw||STOP.has(raw)||/^\d+$/.test(raw)||raw.length<3)continue;
+    const w=stem(raw);
+    o.terms.push({word:raw,alts:[...new Set([w,...(SYN[raw]||SYN[w]||[]).map(stem)])]});
+  }
+  if(o.maxMin)o.label.unshift('under '+mins(o.maxMin));
+  if(o.minServes)o.label.push('serves '+o.minServes+'+');
+  o.label.splice(o.label.length,0,...o.terms.map(x=>x.word));
+  return o;
+}
+function askScore(r,o){
+  const f=[[String(r.title||''),4],[(r.tags||[]).join(' ')+' '+(r.part||'')+(r.fried?' fried':''),3],[(r.ingredients||[]).join(' '),2],[[r.notes,r.bakeTip,r.from,(r.steps||[]).join(' ')].join(' '),1]].map(([x,wt])=>[x.toLowerCase(),wt]);
+  const all=f.map(x=>x[0]).join(' ');
+  if(o.maxMin&&!(r.minutes&&r.minutes<=o.maxMin))return -1;
+  if(o.minServes&&!(r.serves&&parseInt(r.serves)>=o.minServes))return -1;
+  if(o.fav&&!r.fav)return -1;
+  for(const x of o.excl)if(new RegExp('\\b'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(all))return -1;
+  if(!o.terms.length)return 1;
+  let sc=0;
+  for(const term of o.terms){let best=0;for(const a of term.alts){const re=new RegExp('\\b'+a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));for(const [x,wt] of f)if(wt>best&&re.test(x))best=wt}sc+=best}
+  return sc;
+}
+
+let allTagsOpen=false;
 
 const plate=(i)=>{const [a,b]=COLORS[i%COLORS.length];return `<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="62" cy="68" rx="50" ry="46" fill="#0002"/><circle cx="58" cy="60" r="50" fill="#fffdf9"/><circle cx="58" cy="60" r="38" fill="#f1e8df"/><path d="M30 62c2-16 16-26 30-25 15 1 27 12 27 25 0 12-12 21-28 21S28 76 30 62z" fill="${a}"/><path d="M38 70c10 8 32 8 44-2-4 10-16 15-28 14-8 0-14-5-16-12z" fill="${b}"/><circle cx="48" cy="55" r="4" fill="#fff7"/><circle cx="66" cy="50" r="3" fill="#fff6"/><circle cx="72" cy="63" r="3.5" fill="${b}"/><path d="M20 34a50 50 0 0 1 30-22" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/></svg>`};
 const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
@@ -238,8 +306,9 @@ const list=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
 const tagList=s=>[...new Set(String(s||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean))];
 const mins=m=>!m?'':m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
 
+let lastAsk=null;
 function visible(){
-  const words=q.toLowerCase().split(/\s+/).filter(Boolean);
+  const ask=q.trim()?askParse(q):null;
   let rows=[...recipes.entries()].map(([id,r])=>({id,...r})).filter(r=>{
     if(r.totry||r.skipped)return false;
     if(favOnly&&!r.fav)return false;
@@ -248,17 +317,21 @@ function visible(){
     if(friedOnly&&!r.fried)return false;
     if(fromSel&&(r.from||fromOf(r.source))!==fromSel)return false;
     for(const t of tagsOn)if(!(r.tags||[]).includes(t))return false;
-    if(!words.length)return true;
-    const hay=[r.title,r.part||'',r.fried?'fried':'',r.bakeTip||'',r.from||'',(r.tags||[]).join(' '),(r.ingredients||[]).join(' '),r.notes].join(' ').toLowerCase();
-    return words.every(w=>hay.includes(w));
+    if(!ask)return true;
+    r._score=askScore(r,ask);
+    return r._score>0;
   });
+  lastAsk=ask;
+  if(ask&&sort==='new')return rows.sort((a,b)=>b._score-a._score||(b.fav?1:0)-(a.fav?1:0)||(a.minutes||1e9)-(b.minutes||1e9));
   const by={new:(a,b)=>(b.created||0)-(a.created||0),az:(a,b)=>String(a.title).localeCompare(String(b.title)),quick:(a,b)=>(a.minutes||1e9)-(b.minutes||1e9),few:(a,b)=>((a.ingredients||[]).length||1e9)-((b.ingredients||[]).length||1e9),fav:(a,b)=>(!!b.fav-!!a.fav)||(b.created||0)-(a.created||0)};
   return rows.sort(by[sort]);
 }
 function allTags(){const c={};for(const r of mine())for(const t of r.tags||[])c[t]=(c[t]||0)+1;return Object.entries(c).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}
 
 const mine=()=>[...recipes.values()].filter(r=>!r.totry&&!r.skipped);
+let incoming=(()=>{try{const u=new URL(location.href),a=u.searchParams.get('add')||u.searchParams.get('url')||'',t=u.searchParams.get('text')||'';if(!a&&!t)return null;history.replaceState(null,'',u.pathname+u.hash);return [a,t].filter(Boolean).join('\n')}catch{return null}})();
 function render(){
+  if(incoming&&mode!=='loading'){const x=incoming;incoming=null;setTimeout(()=>handleIncoming(x,[]),0)}
   renderTry();
   const tags=allTags();
   const stubs=mine().filter(r=>r.stub).length;if(!stubs)stubOnly=false;
@@ -266,12 +339,14 @@ function render(){
   const froms=[...new Set(mine().map(r=>r.from||fromOf(r.source)))].sort();
   if(fromSel&&!froms.includes(fromSel))fromSel='';
   $('from').innerHTML='<option value="">From anywhere</option>'+froms.map(f=>`<option value="${esc(f)}"${f===fromSel?' selected':''}>${esc(f)}</option>`).join('');
-  $('chips').innerHTML=`<button class="chip" type="button" data-all aria-pressed="${!tagsOn.size&&!favOnly&&!stubOnly&&!partsOnly&&!friedOnly}">All <small>${nMine}</small></button><button class="chip" type="button" data-fav aria-pressed="${favOnly}">★ Favorites</button>`+(nParts?`<button class="chip" type="button" data-parts aria-pressed="${partsOnly}">Sauces, marinades &amp; rubs <small>${nParts}</small></button>`:'')+(nFried?`<button class="chip" type="button" data-fried aria-pressed="${friedOnly}">Fried <small>${nFried}</small></button>`:'')+(stubs?`<button class="chip" type="button" data-stub aria-pressed="${stubOnly}">Needs details <small>${stubs}</small></button>`:'')+tags.map(([t,n])=>`<button class="chip" type="button" data-tag="${esc(t)}" aria-pressed="${tagsOn.has(t)}">${esc(t)} <small>${n}</small></button>`).join('');
+  const nOn=tagsOn.size+favOnly+partsOnly+friedOnly+stubOnly+(fromSel?1:0);$('fcount').hidden=!nOn;$('fcount').textContent=nOn;$('fclear').hidden=!nOn;
+  const TAGS_SHOWN=12,shownTags=allTagsOpen?tags:tags.filter(([t],i)=>i<TAGS_SHOWN||tagsOn.has(t));
+  $('chips').innerHTML='<div class="fgroup"><span class="fh">Show</span>'+`<button class="chip" type="button" data-all aria-pressed="${!tagsOn.size&&!favOnly&&!stubOnly&&!partsOnly&&!friedOnly}">All <small>${nMine}</small></button><button class="chip" type="button" data-fav aria-pressed="${favOnly}">★ Favorites</button>`+(nParts?`<button class="chip" type="button" data-parts aria-pressed="${partsOnly}">Sauces, marinades &amp; rubs <small>${nParts}</small></button>`:'')+(nFried?`<button class="chip" type="button" data-fried aria-pressed="${friedOnly}">Fried <small>${nFried}</small></button>`:'')+(stubs?`<button class="chip" type="button" data-stub aria-pressed="${stubOnly}">Needs details <small>${stubs}</small></button>`:'')+'</div>'+(tags.length?'<div class="fgroup"><span class="fh">Tags</span>'+shownTags.map(([t,n])=>`<button class="chip" type="button" data-tag="${esc(t)}" aria-pressed="${tagsOn.has(t)}">${esc(t)} <small>${n}</small></button>`).join('')+(tags.length>TAGS_SHOWN?`<button class="more" type="button" data-more>${allTagsOpen?'Show fewer tags':'Show all '+tags.length+' tags'}</button>`:'')+'</div>':'');
   const rows=visible();
   const samples=[...recipes.values()].filter(r=>r.sample).length;
   const msg=mode==='loading'?'Loading your recipes…':mode==='slow'?'Still reaching your saved recipes. What you see may be out of date.':mode==='local'?'Saving isn\'t available in this view, so changes last only until you close the page.':mode==='error'?'Your saved recipes couldn\'t be reached. Changes may not save.':
     `Showing ${rows.length} of ${nMine} recipe${nMine===1?'':'s'}`+(samples?`. ${samples} are samples to start you off, so edit or delete them freely.`:'.');
-  $('status').textContent=msg;
+  $('status').textContent=msg+(lastAsk&&lastAsk.label.length&&mode!=='loading'?' Looking for: '+lastAsk.label.join(' · ')+'.':'');
   if(mode==='loading'){$('grid').innerHTML='';return}
   $('grid').innerHTML=rows.length?rows.map(r=>`<button class="card" type="button" data-id="${esc(r.id)}"><div class="art" style="background:${COLORS[(r.color||0)%COLORS.length][0]}33">${r.photo?`<img src="${esc(photoUrl(r.photo))}" alt="" loading="lazy">`:plate(r.color||0)}${r.fav?'<span class="fav" aria-label="Favorite">★</span>':''}</div><div class="body"><span class="src">${esc(r.from||fromOf(r.source))}</span><h3>${esc(r.title)}</h3>${(r.stub||r.part||r.fried)?`<span class="badges">${r.stub?'<span class="stub">Needs details</span>':''}${r.part?`<span class="kind">${esc(cap(r.part))}</span>`:''}${fryBadge(r)}</span>`:''}<div class="meta">${[mins(r.minutes),r.serves?'serves '+esc(r.serves):''].filter(Boolean).join(' · ')}</div><div class="tags">${(r.tags||[]).slice(0,3).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div></div></button>`).join('')
    :recipes.size?`<div class="empty"><b>No matches</b>Try another word, or clear the tag filters.</div>`:`<div class="empty"><b>Your recipe box is empty</b>Add your first recipe with the yellow button above.</div>`;
@@ -319,10 +394,16 @@ async function remove(id){
 function toast(msg,undo){$('t-msg').textContent=msg;$('t-undo').style.display=undo?'':'none';$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),6000)}
 
 $('q').addEventListener('input',e=>{q=e.target.value;render()});
+document.querySelector('.asks').addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(!b)return;q=b.dataset.ask;$('q').value=q;render();$('chips').scrollIntoView({block:'nearest'});$('status').scrollIntoView({behavior:'smooth',block:'start'})});
 $('sort').addEventListener('change',e=>{sort=e.target.value;render()});
+const setFilters=open=>{$('fpanel').hidden=!open;$('ftog').setAttribute('aria-expanded',open);try{localStorage.setItem('recipe-box:filters-open',open?'1':'')}catch{}};
+setFilters((()=>{try{return localStorage.getItem('recipe-box:filters-open')==='1'}catch{return false}})());
+$('ftog').addEventListener('click',()=>setFilters($('fpanel').hidden));
+$('fclear').addEventListener('click',()=>{tagsOn.clear();favOnly=false;stubOnly=false;partsOnly=false;friedOnly=false;fromSel='';render()});
 $('from').addEventListener('change',e=>{fromSel=e.target.value;render()});
 $('add').addEventListener('click',()=>openEdit());
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-more')){allTagsOpen=!allTagsOpen;render();return}
   if(b.hasAttribute('data-all')){tagsOn.clear();favOnly=false;stubOnly=false;partsOnly=false;friedOnly=false}else if(b.hasAttribute('data-fav'))favOnly=!favOnly;else if(b.hasAttribute('data-parts'))partsOnly=!partsOnly;else if(b.hasAttribute('data-fried'))friedOnly=!friedOnly;else if(b.hasAttribute('data-stub'))stubOnly=!stubOnly;else{const t=b.dataset.tag;tagsOn.has(t)?tagsOn.delete(t):tagsOn.add(t)}render()});
 $('grid').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openView(c.dataset.id)});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
@@ -361,7 +442,7 @@ $('f').addEventListener('submit',async e=>{e.preventDefault();
 const dupOf=u=>{if(!u)return null;const n=x=>String(x||'').replace(/[?#].*$/,'').replace(/\/$/,'').replace(/^https?:\/\/(www\.)?/,'');for(const r of recipes.values())if(r.source&&n(r.source)===n(u))return r;return null};
 function setTab(many){$('tab-one').setAttribute('aria-selected',!many);$('tab-many').setAttribute('aria-selected',many);$('pane-one').hidden=many;$('pane-many').hidden=!many}
 $('tab-one').addEventListener('click',()=>setTab(false));$('tab-many').addEventListener('click',()=>setTab(true));
-function openImport(forId,pre){importFor=forId||null;const r=forId?recipes.get(forId):null;$('i-url').value=pre?.url||r?.source||'';$('i-text').value=pre?.text||'';$('i-img').value='';shots=(pre?.files||[]).slice(0,4);showShots();$('i-msg').textContent=ai?'':'Reading recipes automatically isn\'t available in this view. Paste the text anyway and you can tidy it on the next screen.';setTab(false);$('view').close();$('import').showModal()}
+function openImport(forId,pre){importFor=forId||null;const r=forId?recipes.get(forId):null;$('i-url').value=pre?.url||r?.source||'';$('i-text').value=pre?.text||'';$('i-img').value='';shots=(pre?.files||[]).slice(0,4);showShots();$('i-msg').textContent=ai?'':'Paste the caption or recipe text and the app will sort it into ingredients and steps for you to check.';setTab(false);$('view').close();$('import').showModal()}
 $('imp').addEventListener('click',()=>openImport());
 let pendingPhoto=null,dropPhoto=false;
 const shrink=f=>new Promise((res)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>res(b||f),'image/jpeg',.85);URL.revokeObjectURL(im.src)};im.onerror=()=>res(f);im.src=URL.createObjectURL(f)});
@@ -386,14 +467,72 @@ document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.clas
 document.addEventListener('drop',e=>{document.body.classList.remove('drag');if(document.querySelector('dialog[open]'))return;e.preventDefault();const dt=e.dataTransfer;handleIncoming(dt?.getData('text/uri-list')||dt?.getData('text'),dt?.files)});
 
 function showShots(){$('i-thumbs').innerHTML='';for(const f of shots){const im=document.createElement('img');im.alt='Screenshot';im.src=URL.createObjectURL(f);$('i-thumbs').append(im)}}
+$('i-paste').addEventListener('click',async()=>{try{const t=(await navigator.clipboard.readText()).trim();if(!t){$('i-msg').textContent='Nothing copied yet. Copy the caption first, then tap Paste.';return}const m=t.match(/^https?:\/\/\S+$/);if(m&&!$('i-url').value)$('i-url').value=t;else $('i-text').value=t;$('i-msg').textContent=''}catch{$('i-msg').textContent='Your phone didn\'t allow pasting here. Tap and hold in the Recipe text box and choose Paste.'}});
 $('i-img').addEventListener('change',e=>{shots=[...e.target.files].slice(0,4);showShots()});
+// Sorts a pasted caption or recipe page text into title, ingredients, steps,
+// time, servings and tags, so a recipe can be saved without retyping it.
+const FRAC='½⅓⅔¼¾⅛⅜⅝⅞';
+const UNIT='cups?|c\\.|tbsps?|tablespoons?|tsps?|teaspoons?|oz|ounces?|lbs?|pounds?|g|grams?|kg|ml|l|liters?|litres?|quarts?|qts?|pints?|cloves?|cans?|packages?|pkgs?|sticks?|slices?|pinch(?:es)?|dash(?:es)?|handfuls?|bunch(?:es)?|sprigs?|heads?|pieces?|large|medium|small|whole|stalks?|fillets?|breasts?|thighs?|jars?|bottles?|bags?|boxes?|containers?';
+const QTY=new RegExp('^(?:(?:\\d+(?:[.,/]\\d+)?|['+FRAC+'])(?:\\s*(?:-|to|–)\\s*\\d+)?\\s*['+FRAC+']?\\s*(?:'+UNIT+')?\\b|(?:a|an|one|two|three|four|half|1/2)\\s+(?:'+UNIT+')\\b|(?:pinch|dash|splash|drizzle|handful)\\b|(?:salt|pepper|salt and pepper|kosher salt)(?:\\s+to taste)?\\b)','i');
+const HEAD_ING=/^(?:ingredients?|you(?:'ll| will)? need|what you(?:'ll)? need|shopping list|for the [\p{L} ]+)\s*:?\s*$/iu;
+const HEAD_STEP=/^(?:instructions?|directions?|method|steps?|how to(?: make(?: it)?)?|preparation|prep|to make)\s*:?\s*$/i;
+const HEAD_NOTE=/^(?:notes?|tips?|chef'?s? notes?|storage)\s*:?\s*$/i;
+const COOK_TAGS=[['grill','grill|grilled|grilling'],['smoker','smoker|smoked|traeger|pellet'],['oven','oven|bake|baked|roast|roasted|broil'],['air fryer','air ?fryer'],['slow cooker','slow cooker|crock ?pot'],['instant pot','instant pot|pressure cook'],['stovetop','skillet|saute|sauté|stovetop|pan-?fry'],['quick','\\b(?:15|20|30)[- ]?min']];
+const IMPER=/^(?:add|bake|beat|blend|boil|bring|brown|brush|chop|combine|cook|cover|crack|cut|dice|drain|drizzle|flip|fold|fry|garnish|grate|grill|heat|let|marinate|melt|mix|place|pour|preheat|press|reduce|remove|rest|roast|roll|season|sear|serve|set|simmer|slice|smash|spread|sprinkle|stir|strain|toss|top|transfer|turn|whisk|wrap)\b/i;
+const titleFrom=x=>{let t=String(x).split(/(?<=[.!?])\s/)[0].replace(/\s+(?:are|is|was|were|=|—|-)\s.*$/i,'').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F!.:]+/gu,'').trim();if(t.length>70)t=t.slice(0,70).replace(/\s\S*$/,'');return t?t[0].toUpperCase()+t.slice(1):''};
+function parseCaption(text,url){
+  const out={source:url||'',title:'',ingredients:[],steps:[],notes:'',tags:[],minutes:0,serves:''};
+  const tidy=l=>l.replace(/^[\s\-–—•·*▪◦●○►▶➤✔✓✅☑️🔸🔹🔺🔻⭐️⭐✨👉👇➡️\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]+/u,'').replace(/\s+/g,' ').trim();
+  const raw=String(text||'').replace(/\r/g,'');
+  const tags=new Set();
+  for(const h of raw.matchAll(/#([\p{L}\p{N}_]+)/gu))tags.add(h[1].toLowerCase());
+  let lines=raw.split('\n').map(l=>l.replace(/#[\p{L}\p{N}_]+/gu,'').trim()).map(tidy).filter(l=>l&&!/^https?:\/\/\S+$/.test(l)&&!/^(?:link in bio|follow|save this|recipe below|full recipe|comment|tag a friend|like and)/i.test(l));
+  // A caption written on one line: split "Ingredients: a, b Instructions: ..." into lines.
+  if(lines.length<=2&&raw.length>200)lines=raw.replace(/#[\p{L}\p{N}_]+/gu,'').split(/(?<=[.!?])\s+(?=[A-Z0-9])|\s(?=(?:ingredients|instructions|directions|method)\s*:)/i).map(tidy).filter(Boolean);
+  let mode='',notes=[],ingHead=false;
+  for(let i=0;i<lines.length;i++){
+    let l=lines[i];
+    const tm=l.match(/(?:total time|cook time|cooking time|time|ready in|takes?|done in)[^\d]{0,8}(\d+)\s*(h|hr|hrs|hours?)?\s*(?:(\d+)\s*m)?|(\d+)\s*(?:min|mins|minutes)\b/i);
+    if(tm&&!out.minutes&&(i===0||tm[1])){out.minutes=tm[1]?(tm[2]?tm[1]*60+(+tm[3]||0):+tm[1]):+tm[4]}
+    const sv=l.match(/\b(?:serves|servings?|yield|makes|feeds)\s*:?\s*(\d+(?:\s*-\s*\d+)?)/i);
+    if(sv&&!out.serves){out.serves=sv[1].replace(/\s/g,'');if(l.length<30)continue}
+    if(HEAD_ING.test(l)){mode='ing';ingHead=true;continue}
+    if(HEAD_STEP.test(l)){mode='step';continue}
+    if(HEAD_NOTE.test(l)){mode='note';continue}
+    const inl=l.match(/^(ingredients?|instructions?|directions?|method)\s*:\s*(.+)$/i);
+    if(inl){mode=/^ing/i.test(inl[1])?'ing':'step';l=inl[2];if(mode==='ing'&&l.split(',').length>2){out.ingredients.push(...l.split(/,\s*/).map(tidy).filter(Boolean));continue}}
+    const need=l.match(/^(.*?)\b(?:you(?:'ll)? need|you will need|grab|all you need is)\s*:?\s*(.+?)\.?$/i);
+    if(need&&need[2].split(/,|\band\b/).length>2){if(!out.title&&need[1].trim())out.title=titleFrom(need[1]);out.ingredients.push(...need[2].split(/,\s*(?:and\s+)?|\s+and\s+/).map(x=>tidy(x).replace(/\.$/,'')).filter(Boolean));mode='step';continue}
+    if(!out.title&&i===0&&l.length>90){out.title=titleFrom(l)}
+    if(mode!=='ing'&&IMPER.test(l)&&(out.ingredients.length||out.steps.length)){mode='step';out.steps.push(l);continue}
+    const numbered=l.match(/^(?:step\s*)?(\d{1,2})\s*[.):\-]\s+(.+)/i);
+    if(!out.title&&i===0&&!QTY.test(l)&&!numbered&&l.length<=90){out.title=l.replace(/\s*(?:recipe|🔥)+\s*$/i,'').replace(/[!.:]+$/,'');continue}
+    if(mode==='note'){notes.push(l);continue}
+    if(numbered&&(mode!=='ing'||!ingHead||IMPER.test(numbered[2])||numbered[2].split(' ').length>5)){mode='step';out.steps.push(numbered[2]);continue}
+    if(mode==='ing'||(mode!=='step'&&QTY.test(l)&&l.length<=90)){if(mode!=='ing'&&!QTY.test(l)&&l.length>90){notes.push(l);continue}out.ingredients.push(l);if(!mode&&out.ingredients.length>1)mode='ing';continue}
+    if(mode==='step'||(out.ingredients.length&&l.split(' ').length>=5)){mode='step';out.steps.push(l);continue}
+    notes.push(l);
+  }
+  if(!out.title)out.title=(url&&slugTitle(url))||'';
+  out.notes=notes.join('\n');
+  const hay=(out.title+' '+out.ingredients.join(' ')+' '+out.steps.join(' ')+' '+[...tags].join(' ')).toLowerCase();
+  const prot=(out.ingredients.join(' ').match(/\b(chicken|beef|pork|shrimp|salmon|turkey|steak|sausage|bacon|fish)\b/gi)||[]).join(' ');
+  const tagHay=(out.title+' '+[...tags].join(' ')+' '+prot).toLowerCase();
+  const known=allTags().map(t=>t[0]);
+  for(const t of known)if(new RegExp('\\b'+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'s?\\b').test(tagHay))out.tags.push(t);
+  for(const [t,re] of COOK_TAGS)if(new RegExp(re,'i').test(hay)&&!out.tags.includes(t))out.tags.push(t);
+  for(const h of tags)if(known.includes(h)&&!out.tags.includes(h))out.tags.push(h);
+  out.tags=out.tags.slice(0,6);
+  if(/\bfried\b|deep[- ]fr/i.test(out.title))out.fried=true;
+  return out;
+}
 const linesOf=s=>Array.isArray(s)?s.map(x=>String(x).trim()).filter(Boolean):list(s);
 $('i-go').addEventListener('click',async()=>{
   const url=$('i-url').value.trim(),text=$('i-text').value.trim();
   if(url&&!importFor&&dupOf(url)){$('i-msg').textContent='You already saved this link as “'+dupOf(url).title+'”.';return}
   if(!text&&!shots.length){if(!url){$('i-msg').textContent='Paste a link, some recipe text or a screenshot first.';return}
     $('i-msg').textContent='';openEdit(importFor,{title:recipes.get(importFor)?.title||slugTitle(url),source:url});return}
-  if(!ai){openEdit(importFor,{photoFile:shots[0],title:slugTitle(url)||text.split('\n')[0].slice(0,80),source:url,notes:text});return}
+  if(!ai){const g=parseCaption(text,url);if(importFor){const o=recipes.get(importFor)||{};g.title=g.title||o.title;g.tags=[...new Set([...(o.tags||[]),...g.tags])];g.stub=false}openEdit(importFor,{photoFile:shots[0],...g});return}
   const b=$('i-go');b.disabled=true;$('i-msg').textContent='Reading the recipe…';
   try{
     const prompt=`You turn a saved recipe into structured data. The source link is: ${url||'none'}. Known tags in this collection: ${allTags().map(t=>t[0]).join(', ')||'none'}.
