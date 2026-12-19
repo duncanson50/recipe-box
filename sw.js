@@ -1,6 +1,6 @@
 // Lets the app open even with no signal (say, in a kitchen with bad Wi-Fi).
 // It always tries the network first, so updates show up as soon as you're online.
-const CACHE = 'recipe-box-v2';
+const CACHE = 'recipe-box-v3';
 const FILES = ['./', './index.html', './local-store.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
@@ -15,10 +15,13 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  const sameSite = new URL(e.request.url).origin === location.origin;
+  // For the app's own files, check with the server every time instead of using
+  // the browser's short-term copy, so a new version shows up on the next open.
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, sameSite ? { cache: 'no-cache' } : undefined)
       .then(res => {
-        if (res.ok && new URL(e.request.url).origin === location.origin) {
+        if (res.ok && sameSite) {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put(e.request, copy));
         }
