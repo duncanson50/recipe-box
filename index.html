@@ -39,6 +39,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .vphoto{display:block;width:100%;max-height:320px;object-fit:cover}
 .prev img{max-height:140px;border-radius:10px;display:block}
 .tip{font-size:14px;opacity:.95;margin:12px 0 0}
+label[hidden]{display:none}
+.pastebtn{justify-self:start;min-height:40px;border-radius:999px;background:var(--chip)}
 .asks{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .asks button{min-height:32px;padding:0 12px;border-radius:999px;background:#fff8f222;color:var(--topink);border:1px solid #fff8f266;font-weight:500;font-size:14px}
 body.drag main{outline:3px dashed var(--top);outline-offset:-8px}
@@ -206,9 +208,10 @@ textarea{resize:vertical;min-height:96px}
     <button type="button" role="tab" id="tab-many" aria-selected="false">Many links at once</button>
   </div>
   <div class="pane" id="pane-one">
-    <p class="hint">Paste the link to an Instagram, TikTok, Pinterest, YouTube or Facebook post, a Food Network page or any recipe site. Then paste the recipe text (the caption or the page's ingredients and steps), or add screenshots, and Claude will fill in the recipe for you to check.</p>
+    <p class="hint">Paste the link to an Instagram, TikTok, Pinterest, YouTube or Facebook post, a Food Network page or any recipe site. Then paste the recipe text (the caption or the page's ingredients and steps), or add screenshots, and the recipe is filled in for you to check.</p>
     <label for="i-url">Link<input id="i-url" type="url" placeholder="https://www.foodnetwork.com/recipes/…"></label>
     <label for="i-text">Recipe text <span>caption, description or copied page text</span><textarea id="i-text" rows="6" placeholder="Paste the caption or the ingredients and steps here"></textarea></label>
+    <button type="button" id="i-paste" class="pastebtn">Paste copied caption</button>
     <label for="i-img">Screenshots <span>optional, handy for video posts</span><input id="i-img" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
     <div class="thumbs" id="i-thumbs"></div>
     <p class="hint" id="i-msg" role="status"></p>
@@ -326,7 +329,9 @@ function visible(){
 function allTags(){const c={};for(const r of mine())for(const t of r.tags||[])c[t]=(c[t]||0)+1;return Object.entries(c).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}
 
 const mine=()=>[...recipes.values()].filter(r=>!r.totry&&!r.skipped);
+let incoming=(()=>{try{const u=new URL(location.href),a=u.searchParams.get('add')||u.searchParams.get('url')||'',t=u.searchParams.get('text')||'';if(!a&&!t)return null;history.replaceState(null,'',u.pathname+u.hash);return [a,t].filter(Boolean).join('\n')}catch{return null}})();
 function render(){
+  if(incoming&&mode!=='loading'){const x=incoming;incoming=null;setTimeout(()=>handleIncoming(x,[]),0)}
   renderTry();
   const tags=allTags();
   const stubs=mine().filter(r=>r.stub).length;if(!stubs)stubOnly=false;
@@ -437,7 +442,7 @@ $('f').addEventListener('submit',async e=>{e.preventDefault();
 const dupOf=u=>{if(!u)return null;const n=x=>String(x||'').replace(/[?#].*$/,'').replace(/\/$/,'').replace(/^https?:\/\/(www\.)?/,'');for(const r of recipes.values())if(r.source&&n(r.source)===n(u))return r;return null};
 function setTab(many){$('tab-one').setAttribute('aria-selected',!many);$('tab-many').setAttribute('aria-selected',many);$('pane-one').hidden=many;$('pane-many').hidden=!many}
 $('tab-one').addEventListener('click',()=>setTab(false));$('tab-many').addEventListener('click',()=>setTab(true));
-function openImport(forId,pre){importFor=forId||null;const r=forId?recipes.get(forId):null;$('i-url').value=pre?.url||r?.source||'';$('i-text').value=pre?.text||'';$('i-img').value='';shots=(pre?.files||[]).slice(0,4);showShots();$('i-msg').textContent=ai?'':'Reading recipes automatically isn\'t available in this view. Paste the text anyway and you can tidy it on the next screen.';setTab(false);$('view').close();$('import').showModal()}
+function openImport(forId,pre){importFor=forId||null;const r=forId?recipes.get(forId):null;$('i-url').value=pre?.url||r?.source||'';$('i-text').value=pre?.text||'';$('i-img').value='';shots=(pre?.files||[]).slice(0,4);showShots();$('i-msg').textContent=ai?'':'Paste the caption or recipe text and the app will sort it into ingredients and steps for you to check.';setTab(false);$('view').close();$('import').showModal()}
 $('imp').addEventListener('click',()=>openImport());
 let pendingPhoto=null,dropPhoto=false;
 const shrink=f=>new Promise((res)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>res(b||f),'image/jpeg',.85);URL.revokeObjectURL(im.src)};im.onerror=()=>res(f);im.src=URL.createObjectURL(f)});
@@ -462,14 +467,72 @@ document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.clas
 document.addEventListener('drop',e=>{document.body.classList.remove('drag');if(document.querySelector('dialog[open]'))return;e.preventDefault();const dt=e.dataTransfer;handleIncoming(dt?.getData('text/uri-list')||dt?.getData('text'),dt?.files)});
 
 function showShots(){$('i-thumbs').innerHTML='';for(const f of shots){const im=document.createElement('img');im.alt='Screenshot';im.src=URL.createObjectURL(f);$('i-thumbs').append(im)}}
+$('i-paste').addEventListener('click',async()=>{try{const t=(await navigator.clipboard.readText()).trim();if(!t){$('i-msg').textContent='Nothing copied yet. Copy the caption first, then tap Paste.';return}const m=t.match(/^https?:\/\/\S+$/);if(m&&!$('i-url').value)$('i-url').value=t;else $('i-text').value=t;$('i-msg').textContent=''}catch{$('i-msg').textContent='Your phone didn\'t allow pasting here. Tap and hold in the Recipe text box and choose Paste.'}});
 $('i-img').addEventListener('change',e=>{shots=[...e.target.files].slice(0,4);showShots()});
+// Sorts a pasted caption or recipe page text into title, ingredients, steps,
+// time, servings and tags, so a recipe can be saved without retyping it.
+const FRAC='½⅓⅔¼¾⅛⅜⅝⅞';
+const UNIT='cups?|c\\.|tbsps?|tablespoons?|tsps?|teaspoons?|oz|ounces?|lbs?|pounds?|g|grams?|kg|ml|l|liters?|litres?|quarts?|qts?|pints?|cloves?|cans?|packages?|pkgs?|sticks?|slices?|pinch(?:es)?|dash(?:es)?|handfuls?|bunch(?:es)?|sprigs?|heads?|pieces?|large|medium|small|whole|stalks?|fillets?|breasts?|thighs?|jars?|bottles?|bags?|boxes?|containers?';
+const QTY=new RegExp('^(?:(?:\\d+(?:[.,/]\\d+)?|['+FRAC+'])(?:\\s*(?:-|to|–)\\s*\\d+)?\\s*['+FRAC+']?\\s*(?:'+UNIT+')?\\b|(?:a|an|one|two|three|four|half|1/2)\\s+(?:'+UNIT+')\\b|(?:pinch|dash|splash|drizzle|handful)\\b|(?:salt|pepper|salt and pepper|kosher salt)(?:\\s+to taste)?\\b)','i');
+const HEAD_ING=/^(?:ingredients?|you(?:'ll| will)? need|what you(?:'ll)? need|shopping list|for the [\p{L} ]+)\s*:?\s*$/iu;
+const HEAD_STEP=/^(?:instructions?|directions?|method|steps?|how to(?: make(?: it)?)?|preparation|prep|to make)\s*:?\s*$/i;
+const HEAD_NOTE=/^(?:notes?|tips?|chef'?s? notes?|storage)\s*:?\s*$/i;
+const COOK_TAGS=[['grill','grill|grilled|grilling'],['smoker','smoker|smoked|traeger|pellet'],['oven','oven|bake|baked|roast|roasted|broil'],['air fryer','air ?fryer'],['slow cooker','slow cooker|crock ?pot'],['instant pot','instant pot|pressure cook'],['stovetop','skillet|saute|sauté|stovetop|pan-?fry'],['quick','\\b(?:15|20|30)[- ]?min']];
+const IMPER=/^(?:add|bake|beat|blend|boil|bring|brown|brush|chop|combine|cook|cover|crack|cut|dice|drain|drizzle|flip|fold|fry|garnish|grate|grill|heat|let|marinate|melt|mix|place|pour|preheat|press|reduce|remove|rest|roast|roll|season|sear|serve|set|simmer|slice|smash|spread|sprinkle|stir|strain|toss|top|transfer|turn|whisk|wrap)\b/i;
+const titleFrom=x=>{let t=String(x).split(/(?<=[.!?])\s/)[0].replace(/\s+(?:are|is|was|were|=|—|-)\s.*$/i,'').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F!.:]+/gu,'').trim();if(t.length>70)t=t.slice(0,70).replace(/\s\S*$/,'');return t?t[0].toUpperCase()+t.slice(1):''};
+function parseCaption(text,url){
+  const out={source:url||'',title:'',ingredients:[],steps:[],notes:'',tags:[],minutes:0,serves:''};
+  const tidy=l=>l.replace(/^[\s\-–—•·*▪◦●○►▶➤✔✓✅☑️🔸🔹🔺🔻⭐️⭐✨👉👇➡️\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]+/u,'').replace(/\s+/g,' ').trim();
+  const raw=String(text||'').replace(/\r/g,'');
+  const tags=new Set();
+  for(const h of raw.matchAll(/#([\p{L}\p{N}_]+)/gu))tags.add(h[1].toLowerCase());
+  let lines=raw.split('\n').map(l=>l.replace(/#[\p{L}\p{N}_]+/gu,'').trim()).map(tidy).filter(l=>l&&!/^https?:\/\/\S+$/.test(l)&&!/^(?:link in bio|follow|save this|recipe below|full recipe|comment|tag a friend|like and)/i.test(l));
+  // A caption written on one line: split "Ingredients: a, b Instructions: ..." into lines.
+  if(lines.length<=2&&raw.length>200)lines=raw.replace(/#[\p{L}\p{N}_]+/gu,'').split(/(?<=[.!?])\s+(?=[A-Z0-9])|\s(?=(?:ingredients|instructions|directions|method)\s*:)/i).map(tidy).filter(Boolean);
+  let mode='',notes=[],ingHead=false;
+  for(let i=0;i<lines.length;i++){
+    let l=lines[i];
+    const tm=l.match(/(?:total time|cook time|cooking time|time|ready in|takes?|done in)[^\d]{0,8}(\d+)\s*(h|hr|hrs|hours?)?\s*(?:(\d+)\s*m)?|(\d+)\s*(?:min|mins|minutes)\b/i);
+    if(tm&&!out.minutes&&(i===0||tm[1])){out.minutes=tm[1]?(tm[2]?tm[1]*60+(+tm[3]||0):+tm[1]):+tm[4]}
+    const sv=l.match(/\b(?:serves|servings?|yield|makes|feeds)\s*:?\s*(\d+(?:\s*-\s*\d+)?)/i);
+    if(sv&&!out.serves){out.serves=sv[1].replace(/\s/g,'');if(l.length<30)continue}
+    if(HEAD_ING.test(l)){mode='ing';ingHead=true;continue}
+    if(HEAD_STEP.test(l)){mode='step';continue}
+    if(HEAD_NOTE.test(l)){mode='note';continue}
+    const inl=l.match(/^(ingredients?|instructions?|directions?|method)\s*:\s*(.+)$/i);
+    if(inl){mode=/^ing/i.test(inl[1])?'ing':'step';l=inl[2];if(mode==='ing'&&l.split(',').length>2){out.ingredients.push(...l.split(/,\s*/).map(tidy).filter(Boolean));continue}}
+    const need=l.match(/^(.*?)\b(?:you(?:'ll)? need|you will need|grab|all you need is)\s*:?\s*(.+?)\.?$/i);
+    if(need&&need[2].split(/,|\band\b/).length>2){if(!out.title&&need[1].trim())out.title=titleFrom(need[1]);out.ingredients.push(...need[2].split(/,\s*(?:and\s+)?|\s+and\s+/).map(x=>tidy(x).replace(/\.$/,'')).filter(Boolean));mode='step';continue}
+    if(!out.title&&i===0&&l.length>90){out.title=titleFrom(l)}
+    if(mode!=='ing'&&IMPER.test(l)&&(out.ingredients.length||out.steps.length)){mode='step';out.steps.push(l);continue}
+    const numbered=l.match(/^(?:step\s*)?(\d{1,2})\s*[.):\-]\s+(.+)/i);
+    if(!out.title&&i===0&&!QTY.test(l)&&!numbered&&l.length<=90){out.title=l.replace(/\s*(?:recipe|🔥)+\s*$/i,'').replace(/[!.:]+$/,'');continue}
+    if(mode==='note'){notes.push(l);continue}
+    if(numbered&&(mode!=='ing'||!ingHead||IMPER.test(numbered[2])||numbered[2].split(' ').length>5)){mode='step';out.steps.push(numbered[2]);continue}
+    if(mode==='ing'||(mode!=='step'&&QTY.test(l)&&l.length<=90)){if(mode!=='ing'&&!QTY.test(l)&&l.length>90){notes.push(l);continue}out.ingredients.push(l);if(!mode&&out.ingredients.length>1)mode='ing';continue}
+    if(mode==='step'||(out.ingredients.length&&l.split(' ').length>=5)){mode='step';out.steps.push(l);continue}
+    notes.push(l);
+  }
+  if(!out.title)out.title=(url&&slugTitle(url))||'';
+  out.notes=notes.join('\n');
+  const hay=(out.title+' '+out.ingredients.join(' ')+' '+out.steps.join(' ')+' '+[...tags].join(' ')).toLowerCase();
+  const prot=(out.ingredients.join(' ').match(/\b(chicken|beef|pork|shrimp|salmon|turkey|steak|sausage|bacon|fish)\b/gi)||[]).join(' ');
+  const tagHay=(out.title+' '+[...tags].join(' ')+' '+prot).toLowerCase();
+  const known=allTags().map(t=>t[0]);
+  for(const t of known)if(new RegExp('\\b'+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'s?\\b').test(tagHay))out.tags.push(t);
+  for(const [t,re] of COOK_TAGS)if(new RegExp(re,'i').test(hay)&&!out.tags.includes(t))out.tags.push(t);
+  for(const h of tags)if(known.includes(h)&&!out.tags.includes(h))out.tags.push(h);
+  out.tags=out.tags.slice(0,6);
+  if(/\bfried\b|deep[- ]fr/i.test(out.title))out.fried=true;
+  return out;
+}
 const linesOf=s=>Array.isArray(s)?s.map(x=>String(x).trim()).filter(Boolean):list(s);
 $('i-go').addEventListener('click',async()=>{
   const url=$('i-url').value.trim(),text=$('i-text').value.trim();
   if(url&&!importFor&&dupOf(url)){$('i-msg').textContent='You already saved this link as “'+dupOf(url).title+'”.';return}
   if(!text&&!shots.length){if(!url){$('i-msg').textContent='Paste a link, some recipe text or a screenshot first.';return}
     $('i-msg').textContent='';openEdit(importFor,{title:recipes.get(importFor)?.title||slugTitle(url),source:url});return}
-  if(!ai){openEdit(importFor,{photoFile:shots[0],title:slugTitle(url)||text.split('\n')[0].slice(0,80),source:url,notes:text});return}
+  if(!ai){const g=parseCaption(text,url);if(importFor){const o=recipes.get(importFor)||{};g.title=g.title||o.title;g.tags=[...new Set([...(o.tags||[]),...g.tags])];g.stub=false}openEdit(importFor,{photoFile:shots[0],...g});return}
   const b=$('i-go');b.disabled=true;$('i-msg').textContent='Reading the recipe…';
   try{
     const prompt=`You turn a saved recipe into structured data. The source link is: ${url||'none'}. Known tags in this collection: ${allTags().map(t=>t[0]).join(', ')||'none'}.
