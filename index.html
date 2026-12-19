@@ -488,7 +488,7 @@ const titleFrom=x=>{let t=String(x).split(/(?<=[.!?])\s/)[0].replace(/\s+(?:are|
 function parseCaption(text,url){
   const out={source:url||'',title:'',ingredients:[],steps:[],notes:'',tags:[],minutes:0,serves:''};
   const tidy=l=>l.replace(/^[\s\-–—•·*▪◦●○►▶➤✔✓✅☑️🔸🔹🔺🔻⭐️⭐✨👉👇➡️\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]+/u,'').replace(/\s+/g,' ').trim();
-  const raw=String(text||'').replace(/\r/g,'').replace(/\b(\d+(?:\.\d+)?\s*)Ib(s?)\b/g,'$1lb$2').replace(/(\d)\s*Ibs?\b/g,'$1 lb');
+  const raw=String(text||'').replace(/\r/g,'').replace(/\[\]|[|¦©®™«»]/g,' ').replace(/(\d)\s*0z\b/g,'$1 oz').replace(/\b(\d+(?:\.\d+)?\s*)Ib(s?)\b/g,'$1lb$2').replace(/(\d)\s*Ibs?\b/g,'$1 lb');
   const tags=new Set();
   for(const h of raw.matchAll(/#([\p{L}\p{N}_]+)/gu))tags.add(h[1].toLowerCase());
   let lines=raw.split('\n').map(l=>l.replace(/#[\p{L}\p{N}_]+/gu,'').trim()).map(tidy).filter(l=>l&&!/^https?:\/\/\S+$/.test(l)&&!/^@?[\w.]{2,30}\s*[•·]?\s*(?:follow(?:ing)?|verified|· \d+[smhdw])$/i.test(l)&&!/^(?:[\d.,]+[km]?\s+(?:likes?|comments?|views?|shares?)|view all \d+ comments|reply|see translation|liked by|add a comment|\d+[smhdw]\b|\d+ (?:minutes?|hours?|days?|weeks?) ago|more|less|original audio|follow(?:ing)?|send message|sponsored)\b/i.test(l)&&!/^(?:link in bio|follow|save this|recipe below|full recipe|comment|tag a friend|like and)/i.test(l));
@@ -498,7 +498,7 @@ function parseCaption(text,url){
   for(let i=0;i<lines.length;i++){
     let l=lines[i];
     const tm=l.match(/(?:total time|cook time|cooking time|time|ready in|takes?|done in)[^\d]{0,8}(\d+)\s*(h|hr|hrs|hours?)?\s*(?:(\d+)\s*m)?|(\d+)\s*(?:min|mins|minutes)\b/i);
-    if(tm&&!out.minutes&&(i===0||tm[1])){out.minutes=tm[1]?(tm[2]?tm[1]*60+(+tm[3]||0):+tm[1]):+tm[4]}
+    if(tm&&!out.minutes&&((i<=2&&!out.ingredients.length&&!IMPER.test(l))||tm[1])){out.minutes=tm[1]?(tm[2]?tm[1]*60+(+tm[3]||0):+tm[1]):+tm[4]}
     const sv=l.match(/\b(?:serves|servings?|yield|makes|feeds)\s*:?\s*(\d+(?:\s*-\s*\d+)?)/i);
     if(sv&&!out.serves){out.serves=sv[1].replace(/\s/g,'');if(l.length<30)continue}
     if(HEAD_ING.test(l)){mode='ing';ingHead=true;continue}
@@ -511,7 +511,8 @@ function parseCaption(text,url){
     if(!out.title&&i===0&&l.length>90){out.title=titleFrom(l)}
     if(mode!=='ing'&&IMPER.test(l)&&(out.ingredients.length||out.steps.length)){mode='step';out.steps.push(l);continue}
     const numbered=l.match(/^(?:step\s*)?(\d{1,2})\s*[.):\-]\s+(.+)/i);
-    if(!out.title&&i===0&&!QTY.test(l)&&!numbered&&l.length<=90){out.title=l.replace(/\s*(?:recipe|🔥)+\s*$/i,'').replace(/[!.:]+$/,'');continue}
+    if(!out.title&&i<3&&/^@?[a-z0-9._]{3,30}(?:\s+[•·].*)?$/.test(l)){continue}
+    if(!out.title&&i<=2&&!QTY.test(l)&&!numbered&&!sv&&!(tm&&l.length<40)&&l.length<=90&&!/^\d/.test(l)){out.title=l.replace(/\s*(?:[-–|]\s*)?(?:(?:dinner|lunch|ready|done|on the table)\s+)?in\s+(?:under\s+)?\d+\s*(?:min|mins|minutes)\b.*$/i,'').replace(/\s*(?:recipe|🔥)+\s*$/i,'').replace(/[!.:]+$/,'').trim()||l;continue}
     if(mode==='note'){notes.push(l);continue}
     if(numbered&&(mode!=='ing'||!ingHead||IMPER.test(numbered[2])||numbered[2].split(' ').length>5)){mode='step';out.steps.push(numbered[2]);continue}
     if(mode==='ing'||(mode!=='step'&&QTY.test(l)&&l.length<=90)){if(mode!=='ing'&&!QTY.test(l)&&l.length>90){notes.push(l);continue}out.ingredients.push(l);if(!mode&&out.ingredients.length>1)mode='ing';continue}
@@ -533,13 +534,15 @@ function parseCaption(text,url){
   return out;
 }
 // Reads text from screenshots on the phone itself (free, no AI service).
-const OCR={lib:'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js',workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@7.0.0',langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int'};
+// The reader's files live in this app (vendor/ocr), so it doesn't depend on another site.
+const OCR_DIR=new URL('vendor/ocr/',location.href).href;
+const OCR={lib:OCR_DIR+'tesseract.min.js',workerPath:OCR_DIR+'worker.min.js',corePath:OCR_DIR,langPath:OCR_DIR};
 let ocrLib=null;
 async function readScreens(files,onProgress){
   ocrLib=ocrLib||new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=OCR.lib;sc.onload=()=>res(window.Tesseract);sc.onerror=()=>{ocrLib=null;rej(new Error('load'))};document.head.appendChild(sc)});
   const T=await ocrLib;
   let done=0;const n=files.length;
-  const w=await T.createWorker('eng',1,{workerPath:OCR.workerPath,corePath:OCR.corePath,langPath:OCR.langPath,logger:m=>{if(m.status==='recognizing text')onProgress((done+m.progress)/n)}});
+  const w=await T.createWorker('eng',1,{workerPath:OCR.workerPath,corePath:OCR.corePath,langPath:OCR.langPath,workerBlobURL:false,logger:m=>{if(m.status==='recognizing text')onProgress((done+m.progress)/n)}});
   const out=[];
   try{for(const f of files){const {data}=await w.recognize(f);out.push(data.text||'');done++}}finally{await w.terminate()}
   // Screenshots taken while scrolling overlap: drop lines already seen just before.
@@ -556,8 +559,12 @@ $('i-go').addEventListener('click',async()=>{
   // 1. Screenshots: read their text right here on the phone.
   if(!ai&&shots.length){
     goBtn.disabled=true;$('i-msg').textContent='Reading your screenshots… (the first time takes a little longer)';
-    try{const read=await readScreens(shots,pct=>{$('i-msg').textContent='Reading your screenshots… '+Math.round(pct*100)+'%'});text=[read,text].filter(Boolean).join('\n');shots=[]}
-    catch{$('i-msg').textContent='Couldn\'t read those screenshots. Check your connection and try again, or paste the text instead.';goBtn.disabled=false;return}
+    let read='';
+    try{read=(await readScreens(shots,pct=>{$('i-msg').textContent='Reading your screenshots… '+Math.round(pct*100)+'%'})).trim()}
+    catch(err){console.warn('Screenshot reading failed',err);$('i-msg').textContent='Couldn\'t read those screenshots ('+String(err?.message||err).slice(0,80)+'). Check your connection and try again, or paste the text instead.';goBtn.disabled=false;return}
+    goBtn.disabled=false;
+    if(read.replace(/\W/g,'').length<8){$('i-msg').textContent='No text was found in those screenshots. Try a screenshot where the caption fills more of the screen.';return}
+    text=[read,text].filter(Boolean).join('\n');shots=[];
     goBtn.disabled=false;
   }
   // 2. A link with nothing pasted: get the recipe from the website, or the caption from the post.
