@@ -5,7 +5,8 @@ opens, it adds any pick it hasn't seen before to the recipe box, where it shows
 on the "New to try" shelf. Kept, skipped and deleted picks are never re-added.
 
 Format: an object keyed by a stable id (`mc-<slug>` for Meat Church,
-`hgh-<slug>` for Hey Grill Hey, `tr-<slug>` for Traeger), each value a recipe:
+`hgh-<slug>` for Hey Grill Hey, `tr-<slug>` for Traeger,
+`fn-<slug>` for Food Network), each value a recipe:
 
 ```json
 {
