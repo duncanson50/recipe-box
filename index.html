@@ -228,9 +228,10 @@ textarea{resize:vertical;min-height:96px}
     <div class="acts"><button class="primary" type="button" id="i-go">Read recipe</button><button type="button" data-close>Cancel</button></div>
   </div>
   <div class="pane" id="pane-many" hidden>
-    <p class="hint">Moving a big collection over? Paste all your saved links, one per line. Each becomes a card marked "Needs details" so nothing gets lost, and you can fill them in later with Import.</p>
+    <p class="hint">Moving a big collection over? Paste all your saved links, one per line. The app reads the recipe from each one. Any it can't read (often Instagram or Facebook posts) are saved as cards marked "Needs details", so nothing gets lost, and you can fill them in later with screenshots.</p>
     <label for="i-links">Links <span>one per line</span><textarea id="i-links" rows="8" placeholder="https://www.instagram.com/p/…&#10;https://www.foodnetwork.com/recipes/…"></textarea></label>
     <p class="hint" id="m-msg" role="status"></p>
+    <button type="button" id="m-fill" class="pastebtn" hidden></button>
     <div class="acts"><button class="primary" type="button" id="m-go">Add these links</button><button type="button" data-close>Cancel</button></div>
   </div>
 </dialog>
@@ -651,16 +652,46 @@ ${text||'(see the screenshots)'}
   }catch(e){$('i-msg').textContent=e?.code==='rate_limited'?'Too many reads just now. Wait a minute and try again.':'Couldn\'t read that one. You can still add it by hand.';}
   finally{b.disabled=false}
 });
+// Read one link into a recipe: the website's recipe card, or the post's caption.
+// Returns null when nothing useful came back.
+async function readLink(u){
+  if(!window.recipeBoxCloud)return null;
+  let got=null;try{got=await window.recipeBoxCloud.fetchRecipe(u)}catch{}
+  const web=got&&got.recipe;
+  if(web&&((web.ingredients||[]).length||(web.steps||[]).length)){
+    const g=parseCaption([web.title,...web.ingredients,...web.steps,(web.keywords||[]).map(k=>'#'+k.replace(/\s+/g,'')).join(' ')].join('\n'),u);
+    const out={title:web.title||g.title,ingredients:web.ingredients||[],steps:web.steps||[],minutes:web.minutes||g.minutes||0,serves:+web.serves||0,tags:g.tags,notes:web.description||''};
+    if(web.image)out.photo=web.image;if(g.fried){out.fried=true;out.bake='yes'}return out}
+  if(got&&got.caption){const g=parseCaption(got.caption,u);if(g.ingredients.length||g.steps.length){const out={title:g.title,ingredients:g.ingredients,steps:g.steps,minutes:g.minutes||0,serves:g.serves||0,tags:g.tags,notes:g.notes||''};if(g.fried){out.fried=true;out.bake='yes'}return out}}
+  return null;
+}
+const stubList=()=>[...recipes.entries()].filter(([,r])=>r.stub&&/^https?:\/\//.test(r.source||''));
+function showFillBtn(){const n=stubList().length,b=$('m-fill');b.hidden=!n||!window.recipeBoxCloud;b.textContent=`Try filling in the ${n} saved link${n===1?'':'s'} that need details`}
+$('tab-many').addEventListener('click',showFillBtn);
+async function fillStubs(){
+  const todo=stubList();if(!todo.length)return;
+  const b=$('m-fill');b.disabled=$('m-go').disabled=true;let ok=0,i=0;
+  for(const [id,r] of todo){i++;$('m-msg').textContent=`Reading link ${i} of ${todo.length}…`;
+    const got=await readLink(r.source);if(!got)continue;
+    const n={...r,...got,title:got.title||r.title,tags:[...new Set([...(r.tags||[]),...(got.tags||[])])]};delete n.stub;
+    try{await save(id,n);recipes.set(id,n);ok++}catch{break}}
+  b.disabled=$('m-go').disabled=false;$('m-msg').textContent=`Filled in ${ok} of ${todo.length}.`+(ok<todo.length?' The rest are still marked "Needs details". Open one and use Fill in with Import to add screenshots.':'');
+  render();showFillBtn();
+}
+$('m-fill').addEventListener('click',fillStubs);
 $('m-go').addEventListener('click',async()=>{
   const urls=[...new Set(list($('i-links').value).filter(u=>/^https?:\/\//i.test(u)))];
   const fresh=urls.filter(u=>!dupOf(u));
   if(!fresh.length){$('m-msg').textContent=urls.length?'All of these links are already saved.':'Paste at least one link that starts with https://';return}
-  const b=$('m-go');b.disabled=true;let n=0;
+  const b=$('m-go');b.disabled=true;let n=0,filled=0;
   for(const u of fresh){const id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const from=fromOf(u);
+    $('m-msg').textContent=window.recipeBoxCloud?`Reading link ${n+1} of ${fresh.length}…`:'';
+    const got=await readLink(u);
     const data={title:slugTitle(u)||('Saved from '+from),minutes:0,serves:0,tags:[],ingredients:[],steps:[],notes:'',source:u,from,fav:false,created:Date.now()+n,color:hash(u)%COLORS.length,stub:true};
+    if(got){Object.assign(data,got,{title:got.title||data.title});delete data.stub;filled++}
     try{await save(id,data);recipes.set(id,data);n++}catch{break}}
-  b.disabled=false;$('i-links').value='';$('m-msg').textContent='';$('import').close();stubOnly=true;render();
-  toast(`Added ${n} link${n===1?'':'s'}`+(urls.length>fresh.length?`, skipped ${urls.length-fresh.length} already saved`:''));
+  b.disabled=false;$('i-links').value='';$('m-msg').textContent='';$('import').close();stubOnly=filled<n&&!filled;render();
+  toast(`Added ${n} recipe${n===1?'':'s'}`+(window.recipeBoxCloud?`: ${filled} filled in`+(n-filled?`, ${n-filled} need${n-filled===1?'s':''} details`:''):'')+(urls.length>fresh.length?`. Skipped ${urls.length-fresh.length} already saved`:''));
 });
 const KINDS=['sauce','marinade','rub','glaze','dressing','dip','butter','seasoning','salsa','other'];
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
