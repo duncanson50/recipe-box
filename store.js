@@ -58,6 +58,29 @@
     ? window.supabase.createClient(CONFIG.url, CONFIG.key)
     : null;
 
+  // ---------- Monthly "New to try" picks ----------
+  // A monthly task adds new recipe ideas to picks/picks.json in the repo.
+  // Each device adds any pick it hasn't seen yet to the box, so it shows up
+  // on the "New to try" shelf (and, when signed in, for everyone sharing it).
+  // A pick that was kept, skipped or deleted is never added again here.
+  const PICKS_KEY = 'recipe-box:picks-seen';
+  async function addPicks(have, set) {
+    try {
+      const res = await fetch('picks/picks.json', { cache: 'no-cache' });
+      if (!res.ok) return;
+      const picks = await res.json();
+      let seen; try { seen = new Set(JSON.parse(localStorage.getItem(PICKS_KEY)) || []); } catch { seen = new Set(); }
+      for (const [id, data] of Object.entries(picks || {})) {
+        if (seen.has(id) || !data || !data.title) { seen.add(id); continue; }
+        if (!(id in have())) {
+          try { await set(id, { ...data, totry: true, created: data.created || Date.now() }); } catch { continue; }
+        }
+        seen.add(id);
+      }
+      localStorage.setItem(PICKS_KEY, JSON.stringify([...seen]));
+    } catch (e) { console.warn('Could not load new picks', e); }
+  }
+
   // ---------- Device-only storage (no Supabase) ----------
   function localDb() {
     addEventListener('storage', e => {
@@ -67,11 +90,12 @@
       if (!writeLocal(all)) { const err = new Error('Storage is full'); err.code = 'quota_exceeded'; throw err; }
       current = all; emit();
     };
-    return {
+    const api = {
       set: async (id, data) => { const all = readLocal(); all[id] = data; save(all); },
       del: async id => { const all = readLocal(); delete all[id]; save(all); },
-      start: async () => { await seeded; current = readLocal(); emit(); },
+      start: async () => { await seeded; current = readLocal(); emit(); addPicks(readLocal, api.set); },
     };
+    return api;
   }
 
   // ---------- Shared online recipe box (Supabase) ----------
@@ -139,6 +163,7 @@
       try { current = JSON.parse(localStorage.getItem(CACHE_KEY)) || {}; if (Object.keys(current).length) emit(); } catch {}
       await refresh();
       await moveLocalUp();
+      if (Object.keys(current).length) addPicks(() => current, api.set);
       // Live updates: when the other person changes a recipe, show it here.
       cloud.channel('recipes')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'recipes' }, p => {
@@ -153,7 +178,7 @@
     }
 
     const check = r => { if (r.error) { const e = new Error(r.error.message); e.code = r.error.code; throw e; } };
-    return {
+    const api = {
       set: async (id, data) => {
         const before = current[id];
         current = { ...current, [id]: data }; emit();
@@ -176,6 +201,7 @@
         if (user) begin(); else showSignIn();
       },
     };
+    return api;
   }
 
   // ---------- Sign-in screen ----------
