@@ -1,1 +1,210 @@
-{}
+{
+  "mc-boneless-prime-rib": {
+    "title": "Smoked Boneless Prime Rib",
+    "source": "https://www.meatchurch.com/blogs/recipes/boneless-prime-rib",
+    "photo": "https://www.meatchurch.com/cdn/shop/articles/Screenshot_2026-12-16_at_2.38.37_PM_1200x1200.jpg?v=1797454205",
+    "minutes": 290,
+    "serves": 10,
+    "tags": [
+      "beef",
+      "smoker",
+      "holiday"
+    ],
+    "ingredients": [
+      "5-6 lb boneless prime rib roast",
+      "Meat Church Holy Cow, to taste",
+      "Meat Church Garlic & Jalapeño BLANCO, to taste",
+      "Worcestershire sauce (binder and baste)",
+      "Horseradish cream, for serving"
+    ],
+    "steps": [
+      "Heat the smoker to 250°F.",
+      "Trim hard fat and tie the roast in 3 places with butcher's twine.",
+      "Slather with Worcestershire, then season all over with 2 parts Holy Cow to 1 part BLANCO (Holy Cow first). Rest 15-20 minutes, or overnight in the fridge.",
+      "Smoke about 4 hours for a 6 lb roast, basting with Worcestershire at the 3-hour mark.",
+      "Pull at 120°F in the center, tent with foil and rest 30 minutes (it climbs to about 130°F).",
+      "Slice and serve with horseradish cream."
+    ],
+    "why": "Their newest post: a holiday-worthy roast that works low and slow on your pellet smoker.",
+    "from": "Meat Church",
+    "notes": "From Meat Church. Steps are condensed, so check the source for details.",
+    "created": 1798831415297,
+    "color": 0
+  },
+  "mc-buffalo-turkey-sliders": {
+    "title": "Buffalo Turkey Sliders",
+    "source": "https://www.meatchurch.com/blogs/recipes/buffalo-turkey-sliders",
+    "photo": "https://www.meatchurch.com/cdn/shop/articles/Screenshot_2026-09-14_at_1.48.04_PM_1200x1200.png?v=1790802410",
+    "minutes": 150,
+    "serves": 12,
+    "tags": [
+      "turkey",
+      "smoker",
+      "party food",
+      "sliders"
+    ],
+    "ingredients": [
+      "1 turkey breast",
+      "Meat Church Bird Baptism brine (optional, overnight)",
+      "1 Tbsp mayo (binder)",
+      "Garlic & Jalapeño BLANCO, to taste",
+      "1 stick butter",
+      "8 oz buffalo sauce",
+      "Pepper jack cheese slices",
+      "Ranch dressing",
+      "King's Hawaiian rolls"
+    ],
+    "steps": [
+      "Optional: brine the turkey overnight, then rinse and pat dry.",
+      "Heat the smoker to 275°F.",
+      "Coat the turkey with mayo, season with BLANCO and smoke to 155°F (about 1 hr 45 min).",
+      "Rest it 15 minutes covered in a foil pan with the butter and buffalo sauce.",
+      "Slice, pile onto slider buns, top with pepper jack and return to the smoker until melted.",
+      "Drizzle with ranch, add bun tops and serve."
+    ],
+    "why": "Party food off the pellet smoker, a good one for playoff football.",
+    "from": "Meat Church",
+    "notes": "From Meat Church. Steps are condensed, so check the source for details.",
+    "created": 1798831415296,
+    "color": 1
+  },
+  "hgh-cranberry-bbq-sauce": {
+    "title": "Cranberry BBQ Sauce",
+    "source": "https://heygrillhey.com/cranberry-bbq-sauce/",
+    "photo": "https://heygrillhey.com/wp-content/uploads/2026/09/NEW-Cranberry-BBQ-Sauce-Square.jpg",
+    "minutes": 15,
+    "serves": 16,
+    "tags": [
+      "sauce",
+      "bbq",
+      "cranberry"
+    ],
+    "ingredients": [
+      "2 cups ketchup-based BBQ sauce",
+      "1 cup cranberry sauce",
+      "1 Tbsp sweet BBQ rub",
+      "1 tsp dried thyme"
+    ],
+    "steps": [
+      "Whisk everything in a saucepan over medium heat until it simmers.",
+      "Lower the heat and simmer about 5 minutes.",
+      "Use on turkey, meatballs or ribs. Keeps 2 weeks in the fridge."
+    ],
+    "why": "A 15-minute sauce you can reuse on ribs, meatballs or smoked turkey.",
+    "part": "sauce",
+    "kinds": [
+      "sauce",
+      "glaze"
+    ],
+    "from": "Hey Grill Hey",
+    "notes": "From Hey Grill Hey. Steps are condensed, so check the source for details.",
+    "created": 1798831415295,
+    "color": 2
+  },
+  "tr-prime-beef-short-ribs": {
+    "title": "Smoked Beef Short Ribs",
+    "source": "https://www.traeger.com/recipes/prime-beef-short-ribs",
+    "photo": "https://cdn.media.amplience.net/i/traeger/20170506_BBQ-Beef-Short-Ribs-with-Traeger-Prime-Rib-Rub_RE_HE_M?$poi2$&scaleFit=poi&fmt=webp&w=600&sm=aspect&aspect=724%3A612&qlt=default",
+    "minutes": 505,
+    "serves": 6,
+    "tags": [
+      "beef",
+      "smoker",
+      "ribs",
+      "weekend"
+    ],
+    "ingredients": [
+      "2 racks beef short ribs (4 bones each)",
+      "Prime rib rub (or salt and coarse pepper), as needed",
+      "1 cup beef broth"
+    ],
+    "steps": [
+      "Trim excess fat and season the ribs generously.",
+      "Preheat the pellet grill to 225°F (hickory pellets).",
+      "Smoke until the center hits 160°F, about 5 hours.",
+      "Wrap each rack in foil with 1/2 cup broth, leaving one end open.",
+      "Cook meat side down until 204°F, then rest 10 minutes.",
+      "Unwrap, slice between the bones and serve."
+    ],
+    "why": "A classic low-and-slow weekend cook made for a pellet grill.",
+    "from": "Traeger",
+    "notes": "From Traeger. Steps are condensed, so check the source for details.",
+    "created": 1798831415294,
+    "color": 3
+  },
+  "fn-sheet-pan-chicken-fajitas": {
+    "title": "Sheet Pan Chicken Fajitas",
+    "source": "https://www.foodnetwork.com/recipes/food-network-kitchen/sheet-pan-chicken-fajitas-3680272",
+    "photo": "https://food.fnr.sndimg.com/content/dam/images/food/fullset/2017/6/13/0/FNK_SHEET-PAN-CHICKEN-FAJITAS-H_s4x3.jpg.rend.hgtvcom.616.462.suffix/1497384941315.webp",
+    "minutes": 30,
+    "serves": 4,
+    "tags": [
+      "chicken",
+      "mexican",
+      "weeknight",
+      "sheet pan"
+    ],
+    "ingredients": [
+      "1 Tbsp chili powder",
+      "Kosher salt and black pepper",
+      "1 lb baby bell peppers, halved and seeded",
+      "1 large yellow onion, thinly sliced",
+      "2 Tbsp olive oil",
+      "1 1/2 lb boneless skinless chicken breast",
+      "1 lime, plus wedges",
+      "8 fajita-size flour tortillas, warmed",
+      "Toppings: Monterey Jack, guacamole, salsa, sour cream, hot sauce"
+    ],
+    "steps": [
+      "Heat the broiler and line a sheet pan with foil.",
+      "Mix chili powder, salt and pepper. Toss peppers and onion with oil and half the spice; broil about 10 minutes.",
+      "Slice the chicken thin and toss with the rest of the spice and oil.",
+      "Add the chicken to the pan and broil about 5 minutes until cooked, then squeeze on lime.",
+      "Serve in warm tortillas with toppings."
+    ],
+    "why": "Everyday pick: a 30-minute Mexican weeknight dinner with no smoker needed.",
+    "from": "Food Network",
+    "notes": "From Food Network. Steps are condensed, so check the source for details.",
+    "created": 1798831415293,
+    "color": 4
+  },
+  "fn-pork-chops-with-cherry-peppers": {
+    "title": "Pork Chops with Cherry Peppers",
+    "source": "https://www.foodnetwork.com/recipes/pork-chops-with-cherry-peppers-25773650",
+    "photo": "https://food.fnr.sndimg.com/content/dam/images/food/fullset/2026/12/16/Flavor-Bomb_Pork-Chops-with-Cherry-Peppers-and-Broccoli-Rabe_s4x3.jpg.rend.hgtvcom.616.462.suffix/1797450725556.webp",
+    "minutes": 30,
+    "serves": 2,
+    "tags": [
+      "pork",
+      "weeknight",
+      "skillet",
+      "spicy"
+    ],
+    "ingredients": [
+      "2 bone-in pork chops (8 oz, 1 inch thick)",
+      "4 Tbsp olive oil, plus more to finish",
+      "1 Tbsp kosher salt",
+      "2 tsp ground fennel",
+      "2 tsp sumac",
+      "4 Italian long hot peppers",
+      "1/2 red onion, in wedges",
+      "4 vine tomatoes, halved",
+      "4 pickled hot cherry peppers, halved, plus 2 Tbsp brine",
+      "4 garlic cloves, smashed",
+      "1/4 cup white wine",
+      "Fresh parsley and basil",
+      "Flaky salt"
+    ],
+    "steps": [
+      "Heat a cast-iron skillet over high heat; rub the chops with oil, salt, fennel and sumac.",
+      "Blister the long peppers and onion in oil, then set aside.",
+      "Sear the chops, flip, then add tomatoes, cherry peppers and brine, garlic, wine and herbs and cook briefly.",
+      "Rest off the heat until the pork reaches about 150°F; finish with oil, herbs and flaky salt."
+    ],
+    "why": "Everyday pick: a new 30-minute skillet pork dinner with a little heat.",
+    "from": "Food Network",
+    "notes": "From Food Network. Steps are condensed, so check the source for details.",
+    "created": 1798831415292,
+    "color": 5
+  }
+}
